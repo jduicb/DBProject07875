@@ -1,0 +1,12 @@
+-- WARNING: Executing this file deletes the project's tables and ALL their data.
+-- Drop dependent tables first; no CASCADE is used.
+
+BEGIN;
+
+DROP TABLE IF EXISTS CONTAINS;
+DROP TABLE IF EXISTS LAB_ORDER;
+DROP TABLE IF EXISTS LAB_TEST;
+DROP TABLE IF EXISTS LAB_TECHNICIAN;
+DROP TABLE IF EXISTS PATIENT;
+
+COMMIT;
