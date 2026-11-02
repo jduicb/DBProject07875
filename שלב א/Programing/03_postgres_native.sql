@@ -15,10 +15,10 @@ SELECT
   END,
   CASE
     WHEN (g % 11) = 0 THEN NULL
-    WHEN (g % 4) = 0 THEN 'מיון'
-    WHEN (g % 4) = 1 THEN 'פנימית'
-    WHEN (g % 4) = 2 THEN 'כירורגיה'
-    ELSE 'ילדים'
+    WHEN (g % 4) = 0 THEN 'Emergency'
+    WHEN (g % 4) = 1 THEN 'Internal Medicine'
+    WHEN (g % 4) = 2 THEN 'Surgery'
+    ELSE 'Pediatrics'
   END,
   ((g * 37) % 2000) + 1,
   ((g * 11) % 500) + 1
@@ -30,8 +30,8 @@ SELECT
   ((o.order_id * 17 + v.seq) % 500) + 1,
   state.test_status,
   CASE
-    WHEN state.test_status = 'completed' THEN 'תוצאה פיקטיבית בטווח התקין'
-    ELSE 'טרם התקבלה תוצאה'
+    WHEN state.test_status = 'completed' THEN 'Fictional result within normal range'
+    ELSE 'Result not yet available'
   END
 FROM LAB_ORDER AS o
 CROSS JOIN (VALUES (0), (1)) AS v(seq)
