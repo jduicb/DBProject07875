@@ -134,7 +134,7 @@ SET test_name = CASE test_id
   WHEN 8 THEN 'Vitamin D'
   WHEN 9 THEN 'Liver Enzymes'
   WHEN 10 THEN 'Urine Culture'
-  ELSE category || ' Test ' || LPAD(test_id::TEXT, 3, '0')
+  ELSE 'Test ' || category || ' ' || LPAD(test_id::TEXT, 3, '0')
 END
 WHERE test_name ~ '[א-ת]';
 
