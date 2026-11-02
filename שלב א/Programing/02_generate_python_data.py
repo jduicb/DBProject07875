@@ -23,18 +23,18 @@ OUTPUT = Path(__file__).with_name("02_python_generated.sql")
 RNG = random.Random(20261019)
 
 FIRST_NAMES = (
-    "אורי", "דניאל", "נועם", "איתי", "יעל", "תמר", "שחר", "אילן",
-    "מיכאל", "אייל", "רוני", "עדי", "יובל", "דפנה", "עומר", "ליאור",
+    "Uri", "Daniel", "Noam", "Itay", "Yael", "Tamar", "Shahar", "Ilan",
+    "Michael", "Eyal", "Roni", "Adi", "Yuval", "Dafna", "Omer", "Lior",
 )
 LAST_NAMES = (
-    "כהן", "לוי", "מזרחי", "פרידמן", "בן דוד", "רוזן", "אברהם",
-    "שפירא", "ישראלי", "ברק", "גולדשטיין", "אדרי", "יצחק", "רפאלי",
+    "Cohen", "Levi", "Mizrahi", "Friedman", "Ben David", "Rosen", "Avraham",
+    "Shapira", "Israeli", "Barak", "Goldstein", "Edri", "Yitzhak", "Refaeli",
 )
-PROVIDERS = ("כללית", "מכבי", "מאוחדת", "לאומית")
-SPECIALTIES = ("המטולוגיה", "ביוכימיה", "מיקרוביולוגיה", "אימונולוגיה", "כימיה קלינית")
-DEPARTMENTS = ("מיון", "פנימית", "כירורגיה", "ילדים", "קרדיולוגיה", "אורתופדיה")
-CATEGORIES = ("המטולוגיה", "ביוכימיה", "מיקרוביולוגיה", "אימונולוגיה", "אנדוקרינולוגיה")
-SPECIMENS = ("דם", "שתן", "רוק")
+PROVIDERS = ("Clalit", "Maccabi", "Meuhedet", "Leumit")
+SPECIALTIES = ("Hematology", "Biochemistry", "Microbiology", "Immunology", "Clinical Chemistry")
+DEPARTMENTS = ("Emergency", "Internal Medicine", "Surgery", "Pediatrics", "Cardiology", "Orthopedics")
+CATEGORIES = ("Hematology", "Biochemistry", "Microbiology", "Immunology", "Endocrinology")
+SPECIMENS = ("Blood", "Urine", "Saliva")
 
 
 def sql_literal(value: object) -> str:
@@ -87,7 +87,7 @@ def main() -> None:
         category = CATEGORIES[(test_id - 11) % len(CATEGORIES)]
         specimen = SPECIMENS[(test_id - 11) % len(SPECIMENS)]
         price = None if test_id % 29 == 0 else Decimal(25 + (test_id * 7) % 155) + Decimal("0.50")
-        tests.append((test_id, f"בדיקת {category} {test_id:03d}", category, specimen, price, 1))
+        tests.append((test_id, f"{category} Test {test_id:03d}", category, specimen, price, 1))
 
     orders = []
     contains = []
@@ -101,7 +101,7 @@ def main() -> None:
         for ordinal in (0, 1):
             test_id = ((oid * 13 + ordinal) % 500) + 1
             status_for_test = test_state(status, ordinal)
-            summary = "תוצאה פיקטיבית בטווח התקין" if status_for_test == "completed" else "טרם התקבלה תוצאה"
+            summary = "Fictional result within normal range" if status_for_test == "completed" else "Result not yet available"
             contains.append((oid, test_id, status_for_test, summary))
 
     assert len(patients) == 1990
