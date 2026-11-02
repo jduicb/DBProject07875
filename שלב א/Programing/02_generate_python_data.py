@@ -87,7 +87,7 @@ def main() -> None:
         category = CATEGORIES[(test_id - 11) % len(CATEGORIES)]
         specimen = SPECIMENS[(test_id - 11) % len(SPECIMENS)]
         price = None if test_id % 29 == 0 else Decimal(25 + (test_id * 7) % 155) + Decimal("0.50")
-        tests.append((test_id, f"{category} Test {test_id:03d}", category, specimen, price, 1))
+        tests.append((test_id, f"Test {category} {test_id:03d}", category, specimen, price, 1))
 
     orders = []
     contains = []
