@@ -1,0 +1,21 @@
+# Compose override (use with the repository's existing compose.yaml).
+# Start the second DB on the same Docker network. Its data stays separate.
+services:
+  operating_db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: operating_admin
+      POSTGRES_PASSWORD: ${OPERATING_DB_PASSWORD:?Set OPERATING_DB_PASSWORD in a private .env file}
+      POSTGRES_DB: operating_rooms
+    ports:
+      - "5433:5432"
+    volumes:
+      - operating_rooms_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U operating_admin -d operating_rooms"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  operating_rooms_data:

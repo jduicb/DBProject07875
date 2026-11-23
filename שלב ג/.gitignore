@@ -1,0 +1,8 @@
+# Local secrets / user-edited copies
+*.local.sql
+*.env
+# Raw dumps potentially containing FDW user mapping passwords
+backup3_raw.dump
+backup3_*.raw.dump
+# PostgreSQL temporary/session data
+*.log

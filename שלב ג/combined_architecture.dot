@@ -1,0 +1,36 @@
+digraph StageC {
+  graph [rankdir=LR, bgcolor="white", pad=0.35, nodesep=0.45, ranksep=1.1, fontname="DejaVu Sans"];
+  node [shape=record, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, color="#B8C7D3", fillcolor="#F1F6FA"];
+  edge [fontname="DejaVu Sans", color="#627D90", penwidth=1.5, arrowsize=0.8];
+  subgraph cluster_lab {
+    label="Laboratory database (original 5 tables)"; color="#3F84B3"; style="rounded"; fontname="DejaVu Sans"; fontsize=15;
+    labp [label="patient | patient_id (PK) | full_name, birth_date"];
+    order [label="lab_order | order_id (PK) | patient_id (FK), technician_id (FK)"];
+    tech [label="lab_technician | technician_id (PK)"];
+    test [label="lab_test | test_id (PK)"];
+    contains [label="contains | (order_id, test_id) (PK, FK)"];
+    link [label="patient_identity_link (NEW) | lab_patient_id (PK, FK) | operating_patient_id (UNIQUE) | verification_method",color="#D4AA66",fillcolor="#FFF7E7"];
+    order -> labp [label="N:1"];
+    order -> tech [label="N:1"];
+    contains -> order [label="N:1"];
+    contains -> test [label="N:1"];
+    link -> labp [label="1:1 verified"];
+  }
+  subgraph cluster_fdw {
+    label="Foreign tables (metadata in lab DB; rows remain remote)"; color="#5E9D8A"; style="rounded"; fontname="DejaVu Sans"; fontsize=15;
+    fp [label="operating_fdw.patient | patient_id (remote PK) | first_name, last_name, date_of_birth",fillcolor="#EAF7F1"];
+    surg [label="operating_fdw.surgery | surgery_id (remote PK) | patient_id, room_id, lead_surgeon_id",fillcolor="#EAF7F1"];
+    other [label="... 7 other imported foreign tables",fillcolor="#EAF7F1"];
+    surg -> fp [label="remote N:1"];
+  }
+  link -> fp [style=dashed, color="#C88D3F", penwidth=2.1, label="logical link, no cross-DB FK"];
+  srvr [shape=box, style="rounded,filled", fillcolor="#EEF1FA", color="#9AAED1", label="postgres_fdw + SERVER + USER MAPPING"];
+  remote [shape=cylinder, style="filled", fillcolor="#EAF7F1", color="#69A48B", label="Operating Rooms PostgreSQL\nseparate DB + original 9 tables"];
+  srvr -> remote [color="#5E9D8A", label="SQL access"];
+  fp -> srvr [style=dotted, arrowhead=none];
+  other -> srvr [style=dotted, arrowhead=none];
+  view1 [shape=note, label="View: lab orders\nwith surgery history", fillcolor="#F3F5FF", color="#A5B4DA"];
+  view2 [shape=note, label="View: surgeries\nwith lab context", fillcolor="#F3F5FF", color="#A5B4DA"];
+  order -> view1 [style=dotted];
+  surg -> view2 [style=dotted];
+}
