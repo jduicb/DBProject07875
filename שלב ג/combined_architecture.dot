@@ -1,5 +1,5 @@
 digraph StageC {
-  graph [rankdir=LR, bgcolor="white", pad=0.35, nodesep=0.45, ranksep=1.1, fontname="DejaVu Sans"];
+  graph [rankdir=LR, bgcolor="white", pad=0.35, nodesep=0.55, ranksep=1.25, fontname="DejaVu Sans"];
   node [shape=record, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, color="#B8C7D3", fillcolor="#F1F6FA"];
   edge [fontname="DejaVu Sans", color="#627D90", penwidth=1.5, arrowsize=0.8];
   subgraph cluster_lab {

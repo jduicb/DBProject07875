@@ -138,9 +138,10 @@
 <!-- link&#45;&gt;fp -->
 <g id="edge7" class="edge">
 <title>link&#45;&gt;fp</title>
-<path fill="none" stroke="#c88d3f" stroke-width="2.1" stroke-dasharray="5,2" d="M459.53,-333.17C495.96,-303.6 542.5,-267.76 565,-258.38 585.38,-249.88 694.51,-234.51 784.66,-222.86"/>
-<polygon fill="#c88d3f" stroke="#c88d3f" stroke-width="2.1" points="785.19,-225.61 792.77,-221.81 784.48,-220.06 785.19,-225.61"/>
-<text text-anchor="middle" x="659" y="-262.18" font-family="DejaVu Sans" font-size="14.00">logical link, no cross&#45;DB FK</text>
+<path fill="none" stroke="#c88d3f" stroke-width="2.1" stroke-dasharray="5,2" d="M482,-333.38C516,-314 550,-301 610,-289 C675,-276 742,-256 785.2,-239.2"/>
+<polygon fill="#c88d3f" stroke="#c88d3f" stroke-width="2.1" points="786.2,-241.8 792.77,-236.2 784.1,-236.6 786.2,-241.8"/>
+<rect x="528" y="-314" width="204" height="20" rx="4" fill="white" fill-opacity="0.92"/>
+<text text-anchor="middle" x="630" y="-299.5" font-family="DejaVu Sans" font-size="14.00" fill="#8C5A16">logical link, no cross&#45;DB FK</text>
 </g>
 <!-- srvr -->
 <g id="node10" class="node">

@@ -1,0 +1,262 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="820" viewBox="0 0 1560 820">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#4A6578"/></marker>
+  <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#C47F20"/></marker>
+  <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#3C806D"/></marker>
+  <style>
+    text { font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif; }
+    .title { font-size: 19px; font-weight: 700; fill: #1B2B38; }
+    .subtitle { font-size: 13px; fill: #4A6070; }
+    .cluster-title { font-size: 14px; font-weight: 700; }
+    .tbl-hdr { font-size: 12px; font-weight: 700; fill: #FFFFFF; }
+    .tbl-col { font-size: 11px; fill: #1F2D3A; }
+    .edge-lbl { font-size: 11px; font-weight: 600; fill: #374E5E; }
+    .view-title { font-size: 12.5px; font-weight: 700; fill: #2E3A78; }
+    .view-sub { font-size: 11px; fill: #43508A; }
+  </style>
+</defs>
+<rect x="0" y="0" width="1560" height="820" fill="#FFFFFF"/>
+<text x="780" y="30" text-anchor="middle" class="title">Post-Integration DSD (Method B: PostgreSQL Foreign Tables + Identity Link)</text>
+<text x="780" y="50" text-anchor="middle" class="subtitle">Local Laboratory Database (my_database): 5 Original Tables + 1 Bridge Table + 9 Foreign Tables (operating_fdw) + 2 Integrated Views</text>
+<rect x="20" y="65" width="570" height="635" rx="10" fill="#F8FBFE" stroke="#3F84B3" stroke-width="1.8"/>
+<text x="305" y="84" text-anchor="middle" class="cluster-title" fill="#255B82">Schema: public (Local Laboratory Storage — 6 Tables)</text>
+<rect x="645" y="65" width="895" height="635" rx="10" fill="#F7FCFA" stroke="#5E9D8A" stroke-width="1.8"/>
+<text x="1092" y="84" text-anchor="middle" class="cluster-title" fill="#2F6D5B">Schema: operating_fdw (9 Foreign Tables via operating_rooms_server — Data Stored Remotely)</text>
+<path d="M 275 350 L 300 350 L 300 180 L 325 180" fill="none" stroke="#4A6578" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 157 310 L 157 241" fill="none" stroke="#4A6578" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 325 215 L 310 215 L 310 385 L 325 385" fill="none" stroke="#4A6578" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 325 234 L 290 234 L 290 545 L 275 545" fill="none" stroke="#4A6578" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 447 520 L 447 462" fill="none" stroke="#4A6578" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path d="M 570 572 L 620 572 L 620 120 L 670 120" fill="none" stroke="#C47F20" stroke-width="1.7" stroke-dasharray="6,3" marker-end="url(#arrow-gold)"/>
+<path d="M 970 135 L 925 135" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<path d="M 1230 154 L 1275 154" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<path d="M 970 173 L 948 173 L 948 395 L 925 395" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<path d="M 1100 375 L 1100 317" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<path d="M 970 422 L 925 422" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<path d="M 797 585 L 797 530" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<path d="M 970 562 L 942 562 L 942 465 L 925 465" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<path d="M 1395 275 L 1395 222" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<path d="M 1395 495 L 1395 440" fill="none" stroke="#3C806D" stroke-width="1.7" stroke-dasharray="4,2" marker-end="url(#arrow-teal)"/>
+<rect x="40" y="95" width="235" height="146" rx="5" fill="#FFFFFF" stroke="#8EB4D0" stroke-width="1.5"/>
+<path d="M 45 95 H 270 Q 275 95 275 100 V 121 H 40 V 100 Q 40 95 45 95 Z" fill="#2D6D9A"/>
+<text x="157.5" y="112" text-anchor="middle" class="tbl-hdr">public.lab_test</text>
+<text x="48" y="135" class="tbl-col" font-weight="700">test_id : INT (PK)</text>
+<line x1="40" y1="140" x2="275" y2="140" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="154" class="tbl-col">test_name : VARCHAR(100)</text>
+<line x1="40" y1="159" x2="275" y2="159" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="173" class="tbl-col">category : VARCHAR(50)</text>
+<line x1="40" y1="178" x2="275" y2="178" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="192" class="tbl-col">specimen_type : VARCHAR(50)</text>
+<line x1="40" y1="197" x2="275" y2="197" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="211" class="tbl-col">standard_price : NUMERIC(10,2) [CHK &gt;=0]</text>
+<line x1="40" y1="216" x2="275" y2="216" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="230" class="tbl-col">active : INT</text>
+<rect x="40" y="310" width="235" height="108" rx="5" fill="#FFFFFF" stroke="#8EB4D0" stroke-width="1.5"/>
+<path d="M 45 310 H 270 Q 275 310 275 315 V 336 H 40 V 315 Q 40 310 45 310 Z" fill="#2D6D9A"/>
+<text x="157.5" y="327" text-anchor="middle" class="tbl-hdr">public.contains</text>
+<text x="48" y="350" class="tbl-col" font-weight="700">order_id : INT (PK, FK)</text>
+<line x1="40" y1="355" x2="275" y2="355" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="369" class="tbl-col" font-weight="700">test_id : INT (PK, FK)</text>
+<line x1="40" y1="374" x2="275" y2="374" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="388" class="tbl-col">test_status : VARCHAR(30)</text>
+<line x1="40" y1="393" x2="275" y2="393" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="407" class="tbl-col">result_summary : TEXT</text>
+<rect x="40" y="500" width="235" height="127" rx="5" fill="#FFFFFF" stroke="#8EB4D0" stroke-width="1.5"/>
+<path d="M 45 500 H 270 Q 275 500 275 505 V 526 H 40 V 505 Q 40 500 45 500 Z" fill="#2D6D9A"/>
+<text x="157.5" y="517" text-anchor="middle" class="tbl-hdr">public.lab_technician</text>
+<text x="48" y="540" class="tbl-col" font-weight="700">technician_id : INT (PK)</text>
+<line x1="40" y1="545" x2="275" y2="545" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="559" class="tbl-col">employee_id : INT (O)</text>
+<line x1="40" y1="564" x2="275" y2="564" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="578" class="tbl-col">full_name : VARCHAR(100)</text>
+<line x1="40" y1="583" x2="275" y2="583" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="597" class="tbl-col">specialty : VARCHAR(100) (O)</text>
+<line x1="40" y1="602" x2="275" y2="602" stroke="#E8EFF5" stroke-width="1"/>
+<text x="48" y="616" class="tbl-col">active : INT [CHK 0/1]</text>
+<rect x="325" y="95" width="245" height="165" rx="5" fill="#FFFFFF" stroke="#8EB4D0" stroke-width="1.5"/>
+<path d="M 330 95 H 565 Q 570 95 570 100 V 121 H 325 V 100 Q 325 95 330 95 Z" fill="#2D6D9A"/>
+<text x="447.5" y="112" text-anchor="middle" class="tbl-hdr">public.lab_order</text>
+<text x="333" y="135" class="tbl-col" font-weight="700">order_id : INT (PK)</text>
+<line x1="325" y1="140" x2="570" y2="140" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="154" class="tbl-col">ordered_at : TIMESTAMP</text>
+<line x1="325" y1="159" x2="570" y2="159" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="173" class="tbl-col">priority : INT [CHK 1..3]</text>
+<line x1="325" y1="178" x2="570" y2="178" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="192" class="tbl-col">order_status : VARCHAR(30)</text>
+<line x1="325" y1="197" x2="570" y2="197" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="211" class="tbl-col">requested_department : VARCHAR(100) (O)</text>
+<line x1="325" y1="216" x2="570" y2="216" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="230" class="tbl-col">patient_id : INT (FK)</text>
+<line x1="325" y1="235" x2="570" y2="235" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="249" class="tbl-col">technician_id : INT (FK)</text>
+<rect x="325" y="335" width="245" height="127" rx="5" fill="#FFFFFF" stroke="#8EB4D0" stroke-width="1.5"/>
+<path d="M 330 335 H 565 Q 570 335 570 340 V 361 H 325 V 340 Q 325 335 330 335 Z" fill="#2D6D9A"/>
+<text x="447.5" y="352" text-anchor="middle" class="tbl-hdr">public.patient</text>
+<text x="333" y="375" class="tbl-col" font-weight="700">patient_id : INT (PK)</text>
+<line x1="325" y1="380" x2="570" y2="380" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="394" class="tbl-col">full_name : VARCHAR(100)</text>
+<line x1="325" y1="399" x2="570" y2="399" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="413" class="tbl-col">birth_date : DATE</text>
+<line x1="325" y1="418" x2="570" y2="418" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="432" class="tbl-col">phone : VARCHAR(20) (O)</text>
+<line x1="325" y1="437" x2="570" y2="437" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="451" class="tbl-col">insurance_provider : VARCHAR(100) (O)</text>
+<rect x="325" y="520" width="245" height="127" rx="5" fill="#FFFBF2" stroke="#D6A35C" stroke-width="1.5"/>
+<path d="M 330 520 H 565 Q 570 520 570 525 V 546 H 325 V 525 Q 325 520 330 520 Z" fill="#B8741C"/>
+<text x="447.5" y="537" text-anchor="middle" class="tbl-hdr">public.patient_identity_link (NEW)</text>
+<text x="333" y="560" class="tbl-col" font-weight="700">lab_patient_id : INT (PK, FK)</text>
+<line x1="325" y1="565" x2="570" y2="565" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="579" class="tbl-col">operating_patient_id : INT (UNIQUE)</text>
+<line x1="325" y1="584" x2="570" y2="584" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="598" class="tbl-col">verification_method : VARCHAR(24)</text>
+<line x1="325" y1="603" x2="570" y2="603" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="617" class="tbl-col">verification_note : TEXT (O)</text>
+<line x1="325" y1="622" x2="570" y2="622" stroke="#E8EFF5" stroke-width="1"/>
+<text x="333" y="636" class="tbl-col">verified_at : TIMESTAMPTZ</text>
+<rect x="670" y="95" width="255" height="184" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 675 95 H 920 Q 925 95 925 100 V 121 H 670 V 100 Q 670 95 675 95 Z" fill="#3B7D6A"/>
+<text x="797.5" y="112" text-anchor="middle" class="tbl-hdr">operating_fdw.patient</text>
+<text x="678" y="135" class="tbl-col" font-weight="700">patient_id : INT (remote PK)</text>
+<line x1="670" y1="140" x2="925" y2="140" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="154" class="tbl-col">national_id : VARCHAR(9)</text>
+<line x1="670" y1="159" x2="925" y2="159" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="173" class="tbl-col">first_name : VARCHAR(40)</text>
+<line x1="670" y1="178" x2="925" y2="178" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="192" class="tbl-col">last_name : VARCHAR(40)</text>
+<line x1="670" y1="197" x2="925" y2="197" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="211" class="tbl-col">date_of_birth : DATE</text>
+<line x1="670" y1="216" x2="925" y2="216" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="230" class="tbl-col">gender : VARCHAR(10)</text>
+<line x1="670" y1="235" x2="925" y2="235" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="249" class="tbl-col">blood_type : VARCHAR(3)</text>
+<line x1="670" y1="254" x2="925" y2="254" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="268" class="tbl-col">phone, email, city, weight_kg, height_cm</text>
+<rect x="970" y="95" width="260" height="222" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 975 95 H 1225 Q 1230 95 1230 100 V 121 H 970 V 100 Q 970 95 975 95 Z" fill="#3B7D6A"/>
+<text x="1100" y="112" text-anchor="middle" class="tbl-hdr">operating_fdw.surgery</text>
+<text x="978" y="135" class="tbl-col" font-weight="700">surgery_id : INT (remote PK)</text>
+<line x1="970" y1="140" x2="1230" y2="140" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="154" class="tbl-col">patient_id : INT (remote FK)</text>
+<line x1="970" y1="159" x2="1230" y2="159" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="173" class="tbl-col">room_id : INT (remote FK)</text>
+<line x1="970" y1="178" x2="1230" y2="178" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="192" class="tbl-col">lead_surgeon_id : INT (remote FK)</text>
+<line x1="970" y1="197" x2="1230" y2="197" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="211" class="tbl-col">procedure_name : VARCHAR(120)</text>
+<line x1="970" y1="216" x2="1230" y2="216" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="230" class="tbl-col">scheduled_date, actual_date : DATE</text>
+<line x1="970" y1="235" x2="1230" y2="235" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="249" class="tbl-col">start_time, end_time : TIME</text>
+<line x1="970" y1="254" x2="1230" y2="254" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="268" class="tbl-col">status : VARCHAR(20)</text>
+<line x1="970" y1="273" x2="1230" y2="273" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="287" class="tbl-col">priority : VARCHAR(10)</text>
+<line x1="970" y1="292" x2="1230" y2="292" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="306" class="tbl-col">notes : VARCHAR(400) (O)</text>
+<rect x="1275" y="95" width="240" height="127" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 1280 95 H 1510 Q 1515 95 1515 100 V 121 H 1275 V 100 Q 1275 95 1280 95 Z" fill="#3B7D6A"/>
+<text x="1395" y="112" text-anchor="middle" class="tbl-hdr">operating_fdw.operating_room</text>
+<text x="1283" y="135" class="tbl-col" font-weight="700">room_id : INT (remote PK)</text>
+<line x1="1275" y1="140" x2="1515" y2="140" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="154" class="tbl-col">room_number : INT</text>
+<line x1="1275" y1="159" x2="1515" y2="159" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="173" class="tbl-col">floor : INT</text>
+<line x1="1275" y1="178" x2="1515" y2="178" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="192" class="tbl-col">room_type : VARCHAR(20)</text>
+<line x1="1275" y1="197" x2="1515" y2="197" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="211" class="tbl-col">is_active : BOOLEAN</text>
+<rect x="1275" y="275" width="240" height="165" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 1280 275 H 1510 Q 1515 275 1515 280 V 301 H 1275 V 280 Q 1275 275 1280 275 Z" fill="#3B7D6A"/>
+<text x="1395" y="292" text-anchor="middle" class="tbl-hdr">operating_fdw.equipment</text>
+<text x="1283" y="315" class="tbl-col" font-weight="700">equipment_id : INT (remote PK)</text>
+<line x1="1275" y1="320" x2="1515" y2="320" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="334" class="tbl-col">serial_number : VARCHAR(40) (U)</text>
+<line x1="1275" y1="339" x2="1515" y2="339" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="353" class="tbl-col">equipment_name : VARCHAR(80)</text>
+<line x1="1275" y1="358" x2="1515" y2="358" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="372" class="tbl-col">category, manufacturer</text>
+<line x1="1275" y1="377" x2="1515" y2="377" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="391" class="tbl-col">purchase_date : DATE</text>
+<line x1="1275" y1="396" x2="1515" y2="396" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="410" class="tbl-col">room_id : INT (remote FK, O)</text>
+<line x1="1275" y1="415" x2="1515" y2="415" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="429" class="tbl-col">is_operational : BOOLEAN</text>
+<rect x="1275" y="495" width="240" height="165" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 1280 495 H 1510 Q 1515 495 1515 500 V 521 H 1275 V 500 Q 1275 495 1280 495 Z" fill="#3B7D6A"/>
+<text x="1395" y="512" text-anchor="middle" class="tbl-hdr">operating_fdw.equipment_service</text>
+<text x="1283" y="535" class="tbl-col" font-weight="700">equipment_id : INT (remote PK, FK)</text>
+<line x1="1275" y1="540" x2="1515" y2="540" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="554" class="tbl-col" font-weight="700">service_seq : INT (remote PK)</text>
+<line x1="1275" y1="559" x2="1515" y2="559" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="573" class="tbl-col">service_date : DATE</text>
+<line x1="1275" y1="578" x2="1515" y2="578" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="592" class="tbl-col">service_type : VARCHAR(20)</text>
+<line x1="1275" y1="597" x2="1515" y2="597" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="611" class="tbl-col">cost : NUMERIC(10,2)</text>
+<line x1="1275" y1="616" x2="1515" y2="616" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="630" class="tbl-col">technician_name : VARCHAR(80)</text>
+<line x1="1275" y1="635" x2="1515" y2="635" stroke="#E8EFF5" stroke-width="1"/>
+<text x="1283" y="649" class="tbl-col">description : VARCHAR(300) (O)</text>
+<rect x="970" y="375" width="260" height="89" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 975 375 H 1225 Q 1230 375 1230 380 V 401 H 970 V 380 Q 970 375 975 375 Z" fill="#3B7D6A"/>
+<text x="1100" y="392" text-anchor="middle" class="tbl-hdr">operating_fdw.surgery_team</text>
+<text x="978" y="415" class="tbl-col" font-weight="700">surgery_id : INT (remote PK, FK)</text>
+<line x1="970" y1="420" x2="1230" y2="420" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="434" class="tbl-col" font-weight="700">staff_id : INT (remote PK, FK)</text>
+<line x1="970" y1="439" x2="1230" y2="439" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="453" class="tbl-col">role_in_surgery : VARCHAR(30)</text>
+<rect x="670" y="365" width="255" height="165" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 675 365 H 920 Q 925 365 925 370 V 391 H 670 V 370 Q 670 365 675 365 Z" fill="#3B7D6A"/>
+<text x="797.5" y="382" text-anchor="middle" class="tbl-hdr">operating_fdw.medical_staff</text>
+<text x="678" y="405" class="tbl-col" font-weight="700">staff_id : INT (remote PK)</text>
+<line x1="670" y1="410" x2="925" y2="410" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="424" class="tbl-col">national_id : VARCHAR(9)</text>
+<line x1="670" y1="429" x2="925" y2="429" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="443" class="tbl-col">first_name, last_name : VARCHAR(40)</text>
+<line x1="670" y1="448" x2="925" y2="448" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="462" class="tbl-col">hire_date : DATE</text>
+<line x1="670" y1="467" x2="925" y2="467" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="481" class="tbl-col">phone, email, license_number</text>
+<line x1="670" y1="486" x2="925" y2="486" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="500" class="tbl-col">staff_type : VARCHAR(20)</text>
+<line x1="670" y1="505" x2="925" y2="505" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="519" class="tbl-col">is_active : BOOLEAN</text>
+<rect x="670" y="585" width="255" height="108" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 675 585 H 920 Q 925 585 925 590 V 611 H 670 V 590 Q 670 585 675 585 Z" fill="#3B7D6A"/>
+<text x="797.5" y="602" text-anchor="middle" class="tbl-hdr">operating_fdw.surgeon</text>
+<text x="678" y="625" class="tbl-col" font-weight="700">staff_id : INT (remote PK, FK)</text>
+<line x1="670" y1="630" x2="925" y2="630" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="644" class="tbl-col">specialty : VARCHAR(60)</text>
+<line x1="670" y1="649" x2="925" y2="649" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="663" class="tbl-col">years_experience : INT</text>
+<line x1="670" y1="668" x2="925" y2="668" stroke="#E8EFF5" stroke-width="1"/>
+<text x="678" y="682" class="tbl-col">is_board_certified : BOOLEAN</text>
+<rect x="970" y="535" width="260" height="89" rx="5" fill="#FFFFFF" stroke="#8EC0B0" stroke-width="1.5"/>
+<path d="M 975 535 H 1225 Q 1230 535 1230 540 V 561 H 970 V 540 Q 970 535 975 535 Z" fill="#3B7D6A"/>
+<text x="1100" y="552" text-anchor="middle" class="tbl-hdr">operating_fdw.nurse</text>
+<text x="978" y="575" class="tbl-col" font-weight="700">staff_id : INT (remote PK, FK)</text>
+<line x1="970" y1="580" x2="1230" y2="580" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="594" class="tbl-col">certification_level : VARCHAR(20)</text>
+<line x1="970" y1="599" x2="1230" y2="599" stroke="#E8EFF5" stroke-width="1"/>
+<text x="978" y="613" class="tbl-col">is_scrub_capable : BOOLEAN</text>
+<rect x="556" y="295" width="128" height="46" rx="6" fill="#FFF8EB" stroke="#C47F20" stroke-width="1.2"/>
+<text x="620" y="314" text-anchor="middle" class="edge-lbl" fill="#8C520B">0..1 : 0..1</text>
+<text x="620" y="331" text-anchor="middle" class="edge-lbl" fill="#8C520B">Trigger Verified</text>
+<rect x="20" y="715" width="480" height="85" rx="8" fill="#F2F4FF" stroke="#8C99D6" stroke-width="1.5"/>
+<text x="260" y="738" text-anchor="middle" class="view-title">View 1: public.v_lab_orders_with_surgical_history</text>
+<text x="260" y="757" text-anchor="middle" class="view-sub">Joins: lab_order + patient + lab_technician</text>
+<text x="260" y="775" text-anchor="middle" class="view-sub">+ LEFT JOIN patient_identity_link + operating_fdw.surgery (aggregated)</text>
+<text x="260" y="791" text-anchor="middle" class="view-sub">20,000 rows | 13 columns (Laboratory Perspective)</text>
+<rect x="520" y="715" width="520" height="85" rx="8" fill="#F2F4FF" stroke="#8C99D6" stroke-width="1.5"/>
+<text x="780" y="738" text-anchor="middle" class="view-title">View 2: public.v_surgeries_with_lab_context</text>
+<text x="780" y="757" text-anchor="middle" class="view-sub">Joins: operating_fdw.(surgery, patient, operating_room, medical_staff)</text>
+<text x="780" y="775" text-anchor="middle" class="view-sub">+ LEFT JOIN patient_identity_link + public.patient + public.lab_order (aggregated)</text>
+<text x="780" y="791" text-anchor="middle" class="view-sub">20,000 rows | 15 columns (Operating Rooms Perspective)</text>
+<rect x="1060" y="715" width="480" height="85" rx="8" fill="#EAF7F1" stroke="#5E9D8A" stroke-width="1.5"/>
+<text x="1300" y="738" text-anchor="middle" class="cluster-title" fill="#2F6D5B">FDW Connection: postgres_fdw (Read-Only)</text>
+<text x="1300" y="758" text-anchor="middle" class="view-sub">Server: operating_rooms_server (operating_db:5432/operating_rooms)</text>
+<text x="1300" y="775" text-anchor="middle" class="view-sub">Role: operating_reader (SELECT only) | USER MAPPING omitted in backup3</text>
+<text x="1300" y="791" text-anchor="middle" class="view-sub">Note: (O) = Nullable, [CHK] = Stage B CHECK constraint, (U) = Unique</text>
+</svg>
+
