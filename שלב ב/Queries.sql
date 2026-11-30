@@ -3,21 +3,19 @@
 -- Each SELECT returns >= 3 useful columns; Q1-Q4 have two equivalent forms.
 -- SELECTs are limited to 5 rows for report screenshots. Remove LIMIT 5 in GUI.
 -- The DML examples below are independent transactions, each ends with ROLLBACK.
--- Tested for schema compatibility by inspection; verify results in your own DB.
--- No files were changed in GitHub by this local package.
 
 
 -- ======================== 8 SELECTs =======================
 
 -- Q1: מטופלים עם לפחות חמש הזמנות
--- Variant A (JOIN + GROUP BY + HAVING)
+-- Variant A (JOIN + LEFT JOIN + GROUP BY + HAVING)
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT p.patient_id, p.full_name,
        COUNT(DISTINCT o.order_id) AS order_count,
        COUNT(c.test_id) AS test_count
 FROM patient p
 JOIN lab_order o ON o.patient_id = p.patient_id
-JOIN contains c ON c.order_id = o.order_id
+LEFT JOIN contains c ON c.order_id = o.order_id
 GROUP BY p.patient_id, p.full_name
 HAVING COUNT(DISTINCT o.order_id) >= 5
 ORDER BY order_count DESC, p.patient_id

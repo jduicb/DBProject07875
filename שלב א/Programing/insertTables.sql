@@ -18,8 +18,8 @@ BEGIN
 END;
 $$;
 
-\ir 01_manual.sql
-\ir 02_python_generated.sql
-\ir 03_postgres_native.sql
+\ir 01_manual/01_manual.sql
+\ir 02_python/02_python_generated.sql
+\ir 03_postgres_native/03_postgres_native.sql
 
 COMMIT;

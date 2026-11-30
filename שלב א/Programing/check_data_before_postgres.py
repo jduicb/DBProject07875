@@ -10,13 +10,17 @@ import sqlite3
 
 
 HERE = Path(__file__).resolve().parent
-SCHEMA = HERE.parent / "HospitalLab_DB_Setup" / "createTables.sql"
+SCHEMA = HERE.parent / "createTables.sql"
 
 
 def main() -> None:
     conn = sqlite3.connect(":memory:")
     conn.execute("PRAGMA foreign_keys = ON")
-    for source in (SCHEMA, HERE / "01_manual.sql", HERE / "02_python_generated.sql"):
+    for source in (
+        SCHEMA,
+        HERE / "01_manual" / "01_manual.sql",
+        HERE / "02_python" / "02_python_generated.sql",
+    ):
         conn.executescript(source.read_text(encoding="utf-8"))
 
     expected = {

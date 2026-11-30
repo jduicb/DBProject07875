@@ -1,0 +1,12 @@
+# Local environment & secrets
+.env
+.env.local
+*.local.sql
+
+# Raw PostgreSQL dumps that may include FDW USER MAPPING credentials
+*raw*.dump
+
+# Logs and local Python cache
+*.log
+__pycache__/
+*.pyc

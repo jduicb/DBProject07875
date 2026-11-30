@@ -12,7 +12,7 @@ SELECT p.patient_id, p.full_name,
        COUNT(c.test_id) AS test_count
 FROM public.patient p
 JOIN public.lab_order o ON o.patient_id = p.patient_id
-JOIN public.contains c ON c.order_id = o.order_id
+LEFT JOIN public.contains c ON c.order_id = o.order_id
 GROUP BY p.patient_id, p.full_name
 HAVING COUNT(DISTINCT o.order_id) >= 5
 ORDER BY order_count DESC, p.patient_id

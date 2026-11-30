@@ -1,41 +1,42 @@
-# Backup and restore — Hospital Lab Management
+# Backup and Restore — Hospital Lab Management (Stage A)
 
-## Backups created
+> Back to [Main README](../../README.md) · [Stage A Report](../דוח%20שלב%20א.md)
 
-- **Command line, 2026-10-19:** PostgreSQL custom-format backup created using `pg_dump`; its table-data entries were inspected using `pg_restore --list`. This is the older backup from before the English-language data update.
-- **pgAdmin 4, 2026-11-02:** `backup_2026-11-02_pgadmin.backup`, size **423,104 bytes**, created from `hospital` after translation into English. The file was copied into Docker and its table-of-contents inspection showed five `TABLE DATA` entries.
+## Backups Created
 
-The newer binary backup has **not yet been committed to this GitHub repository**. Copy it into this folder and commit only that final backup, not temporary files.
+1. **Command line (`pg_dump`), 2026-10-19:** Custom-format PostgreSQL backup created before the English data update and verified with `pg_restore --list`. No separate binary file or screenshot from that earlier run is stored in the repository.
+2. **pgAdmin 4, 2026-11-02:** [`backup_2026-11-02_pgadmin.backup`](backup_2026-11-02_pgadmin.backup) (**423,104 bytes**), created from the `hospital` database after translating all sample data to English. The file is committed in this folder, and `pg_restore --list` verified five `TABLE DATA` entries (`patient`, `lab_technician`, `lab_test`, `lab_order`, `contains`).
 
-## Restore on a second computer (Windows PowerShell)
+## Second-Computer Restore Verification
 
-1. Set up PostgreSQL (or a Docker container) and obtain `backup_2026-11-02_pgadmin.backup` from the repository after it is added.
-2. Create a new, empty destination database. **Do not restore into the original `hospital` database.**
+A full restore from `backup_2026-11-02_pgadmin.backup` into a separate database (`hospital_restore_test`) was performed on a second machine and verified all **63,000 rows** (`patient`: 2,000, `lab_technician`: 500, `lab_test`: 500, `lab_order`: 20,000, `contains`: 40,000). The restore screenshot is linked in [`../דוח שלב א.md`](../דוח%20שלב%20א.md) via a GitHub Attachments URL; no local copy of that image is stored in the repository.
 
-   ```powershell
-   docker exec hospital-postgres createdb -U postgres hospital_restore_test
-   ```
+## Restore Procedure (Windows PowerShell)
 
-3. From the repository's root, copy the backup into the container:
+> **Environment note:** The original Stage A commands used container `hospital-postgres` and user `postgres`. In the repository's current [`compose.yaml`](../../compose.yaml), the PostgreSQL 18 container is `postgres_db` and the user is `admin`.
 
-   ```powershell
-   docker cp ".\שלב א\Backup\backup_2026-11-02_pgadmin.backup" hospital-postgres:/tmp/pgadmin.backup
-   ```
-
-4. Restore the dump into the new database:
+1. Create a new, empty destination database (do not overwrite an active database):
 
    ```powershell
-   docker exec hospital-postgres pg_restore -U postgres -d hospital_restore_test --no-owner --no-privileges --exit-on-error /tmp/pgadmin.backup
+   docker exec postgres_db createdb -U admin hospital_restore_test
    ```
 
-5. Verify row counts in the restored database:
+2. From the repository root, copy the backup file into the container:
 
    ```powershell
-   docker exec hospital-postgres psql -U postgres -d hospital_restore_test -c "SELECT 'patient' AS tbl, COUNT(*) FROM patient UNION ALL SELECT 'lab_technician', COUNT(*) FROM lab_technician UNION ALL SELECT 'lab_test', COUNT(*) FROM lab_test UNION ALL SELECT 'lab_order', COUNT(*) FROM lab_order UNION ALL SELECT 'contains', COUNT(*) FROM contains;"
+   docker cp ".\שלב א\Backup\backup_2026-11-02_pgadmin.backup" postgres_db:/tmp/pgadmin.backup
    ```
 
-Expected: patient = 2000; lab_technician = 500; lab_test = 500; lab_order = 20000; contains = 40000 (total 63000).
+3. Restore the dump into the new database:
 
-Capture authentic screenshots showing the successful restore and validation on the **second computer**, then add them to the project's screenshot folder and document the actual result in the main README.
+   ```powershell
+   docker exec postgres_db pg_restore -U admin -d hospital_restore_test --no-owner --no-privileges --exit-on-error /tmp/pgadmin.backup
+   ```
 
-**Status:** Second-computer restoration has not yet been verified. Do not describe it as complete until the restore succeeds.
+4. Verify row counts in the restored database:
+
+   ```powershell
+   docker exec postgres_db psql -U admin -d hospital_restore_test -c "SELECT 'patient' AS tbl, COUNT(*) FROM patient UNION ALL SELECT 'lab_technician', COUNT(*) FROM lab_technician UNION ALL SELECT 'lab_test', COUNT(*) FROM lab_test UNION ALL SELECT 'lab_order', COUNT(*) FROM lab_order UNION ALL SELECT 'contains', COUNT(*) FROM contains;"
+   ```
+
+Expected totals: `patient` = 2,000; `lab_technician` = 500; `lab_test` = 500; `lab_order` = 20,000; `contains` = 40,000 (**63,000** total).
