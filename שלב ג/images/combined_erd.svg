@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 940" width="1560" height="940" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1560" height="940" fill="#ffffff"/>
+  <text x="780" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Combined Integrated ERD — Hospital Laboratory &amp; Operating Rooms (Method B: postgres_fdw)</text>
+  <text x="780" y="60" text-anchor="middle" font-size="13" fill="#475569">14 Source Entities (Separate DBs) + 1 Verified Cross-DB Identity Bridge Entity (0..1 : 0..1)</text>
+
+  <!-- Left Cluster: Laboratory DB (public) -->
+  <rect x="24" y="80" width="540" height="830" rx="14" fill="#f8fafc" stroke="#2563eb" stroke-width="2"/>
+  <text x="294" y="108" text-anchor="middle" font-size="16" font-weight="700" fill="#1d4ed8">Laboratory Database (public) — 5 Original Entities</text>
+
+  <!-- Lab Entities -->
+  <!-- LAB_TECHNICIAN -->
+  <g transform="translate(50,140)">
+    <rect width="210" height="115" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+    <rect width="210" height="30" rx="8" fill="#2563eb"/>
+    <text x="105" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">LAB_TECHNICIAN</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#1e293b">PK  technician_id</text>
+    <text x="12" y="70" font-size="12" fill="#334155">full_name, specialty</text>
+    <text x="12" y="90" font-size="12" fill="#334155">active (0/1), hire_date</text>
+  </g>
+
+  <!-- PATIENT (Lab) -->
+  <g transform="translate(320,140)">
+    <rect width="220" height="125" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+    <rect width="220" height="30" rx="8" fill="#2563eb"/>
+    <text x="110" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">PATIENT (Lab)</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#1e293b">PK  patient_id</text>
+    <text x="12" y="70" font-size="12" fill="#334155">full_name, birth_date</text>
+    <text x="12" y="90" font-size="12" fill="#334155">phone, insurance_provider</text>
+  </g>
+
+  <!-- LAB_ORDER -->
+  <g transform="translate(170,375)">
+    <rect width="250" height="145" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+    <rect width="250" height="30" rx="8" fill="#2563eb"/>
+    <text x="125" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">LAB_ORDER</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#1e293b">PK  order_id</text>
+    <text x="12" y="70" font-size="12" fill="#334155">FK  patient_id → PATIENT</text>
+    <text x="12" y="90" font-size="12" fill="#334155">FK  technician_id → LAB_TECH</text>
+    <text x="12" y="110" font-size="12" fill="#334155">ordered_at, priority (1..3)</text>
+    <text x="12" y="130" font-size="12" fill="#334155">order_status, requested_dept</text>
+  </g>
+
+  <!-- CONTAINS -->
+  <g transform="translate(170,600)">
+    <rect width="250" height="115" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+    <rect width="250" height="30" rx="8" fill="#2563eb"/>
+    <text x="125" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">CONTAINS (M:N)</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#1e293b">PK,FK  (order_id, test_id)</text>
+    <text x="12" y="70" font-size="12" fill="#334155">test_status, result_summary</text>
+    <text x="12" y="90" font-size="12" fill="#334155">completed_at</text>
+  </g>
+
+  <!-- LAB_TEST -->
+  <g transform="translate(170,775)">
+    <rect width="250" height="115" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+    <rect width="250" height="30" rx="8" fill="#2563eb"/>
+    <text x="125" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">LAB_TEST</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#1e293b">PK  test_id</text>
+    <text x="12" y="70" font-size="12" fill="#334155">test_name, category</text>
+    <text x="12" y="90" font-size="12" fill="#334155">standard_price (&gt;=0), active</text>
+  </g>
+
+  <!-- Lab Relationships -->
+  <line x1="155" y1="255" x2="230" y2="375" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="175" y="320" font-size="11" font-weight="600" fill="#334155">1 : N</text>
+
+  <line x1="420" y1="265" x2="340" y2="375" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="392" y="325" font-size="11" font-weight="600" fill="#334155">1 : N</text>
+
+  <line x1="295" y1="520" x2="295" y2="600" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="305" y="565" font-size="11" font-weight="600" fill="#334155">1 : N</text>
+
+  <line x1="295" y1="775" x2="295" y2="715" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="305" y="750" font-size="11" font-weight="600" fill="#334155">1 : N</text>
+
+  <!-- Center Bridge Entity: PATIENT_IDENTITY_LINK -->
+  <g transform="translate(605,130)">
+    <rect width="260" height="165" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.4"/>
+    <rect width="260" height="34" rx="10" fill="#d97706"/>
+    <text x="130" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">PATIENT_IDENTITY_LINK (NEW)</text>
+    <text x="12" y="54" font-size="12" font-weight="700" fill="#78350f">PK,FK  lab_patient_id</text>
+    <text x="12" y="74" font-size="12" font-weight="700" fill="#78350f">UQ     operating_patient_id</text>
+    <text x="12" y="96" font-size="12" fill="#451a03">verification_method</text>
+    <text x="12" y="116" font-size="12" fill="#451a03">verification_note, verified_at</text>
+    <text x="12" y="142" font-size="11" font-style="italic" fill="#92400e">Trigger-verified 0..1 : 0..1 bridge</text>
+  </g>
+
+  <!-- Bridge Connections -->
+  <line x1="540" y1="205" x2="605" y2="205" stroke="#b45309" stroke-width="2.2" marker-end="url(#arrow-gold)"/>
+  <text x="572" y="195" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">0..1</text>
+
+  <line x1="865" y1="205" x2="940" y2="205" stroke="#b45309" stroke-width="2.2" stroke-dasharray="6,4" marker-end="url(#arrow-gold)"/>
+  <text x="888" y="195" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">0..1</text>
+
+  <!-- Views Box in Center -->
+  <g transform="translate(605,355)">
+    <rect width="260" height="135" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="5,3"/>
+    <text x="130" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">Integrated Views (Read-Only)</text>
+    <text x="12" y="52" font-size="11.5" font-weight="600" fill="#3b0764">1. v_lab_orders_with_surgical_history</text>
+    <text x="16" y="70" font-size="11" fill="#4c1d95">Lab Orders + Verified Surgery Summary</text>
+    <text x="12" y="98" font-size="11.5" font-weight="600" fill="#3b0764">2. v_surgeries_with_lab_context</text>
+    <text x="16" y="116" font-size="11" fill="#4c1d95">Surgeries + Verified Lab Summary</text>
+  </g>
+
+  <!-- Right Cluster: Operating Rooms DB (operating_fdw) -->
+  <rect x="910" y="80" width="626" height="830" rx="14" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+  <text x="1223" y="108" text-anchor="middle" font-size="16" font-weight="700" fill="#047857">Operating Rooms Database (operating_fdw) — 9 Foreign Entities</text>
+
+  <!-- PATIENT (OR) -->
+  <g transform="translate(940,140)">
+    <rect width="230" height="125" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="230" height="30" rx="8" fill="#059669"/>
+    <text x="115" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">PATIENT (Operating)</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#064e3b">PK  patient_id</text>
+    <text x="12" y="70" font-size="12" fill="#065f46">first_name, last_name</text>
+    <text x="12" y="90" font-size="12" fill="#065f46">date_of_birth, national_id</text>
+  </g>
+
+  <!-- OPERATING_ROOM -->
+  <g transform="translate(1250,140)">
+    <rect width="250" height="115" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="250" height="30" rx="8" fill="#059669"/>
+    <text x="125" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">OPERATING_ROOM</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#064e3b">PK  room_id</text>
+    <text x="12" y="70" font-size="12" fill="#065f46">room_number, floor, wing</text>
+    <text x="12" y="90" font-size="12" fill="#065f46">room_type, status</text>
+  </g>
+
+  <!-- SURGERY -->
+  <g transform="translate(940,340)">
+    <rect width="260" height="150" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="260" height="30" rx="8" fill="#059669"/>
+    <text x="130" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">SURGERY</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#064e3b">PK  surgery_id</text>
+    <text x="12" y="70" font-size="12" fill="#065f46">FK  patient_id → PATIENT (OR)</text>
+    <text x="12" y="90" font-size="12" fill="#065f46">FK  room_id → OPERATING_ROOM</text>
+    <text x="12" y="110" font-size="12" fill="#065f46">FK  lead_surgeon_id → SURGEON</text>
+    <text x="12" y="130" font-size="12" fill="#065f46">procedure_name, scheduled_date, status</text>
+  </g>
+
+  <!-- SURGERY_TEAM -->
+  <g transform="translate(940,565)">
+    <rect width="230" height="100" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="230" height="30" rx="8" fill="#059669"/>
+    <text x="115" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">SURGERY_TEAM (M:N)</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#064e3b">PK,FK  (surgery_id, staff_id)</text>
+    <text x="12" y="72" font-size="12" fill="#065f46">role_in_surgery</text>
+  </g>
+
+  <!-- MEDICAL_STAFF -->
+  <g transform="translate(1250,550)">
+    <rect width="250" height="115" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="250" height="30" rx="8" fill="#059669"/>
+    <text x="125" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">MEDICAL_STAFF</text>
+    <text x="12" y="50" font-size="12" font-weight="700" fill="#064e3b">PK  staff_id</text>
+    <text x="12" y="70" font-size="12" fill="#065f46">first_name, last_name, role</text>
+    <text x="12" y="90" font-size="12" fill="#065f46">department, active</text>
+  </g>
+
+  <!-- SURGEON & NURSE (ISA) -->
+  <g transform="translate(1220,730)">
+    <rect width="140" height="80" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="140" height="26" rx="8" fill="#059669"/>
+    <text x="70" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">SURGEON</text>
+    <text x="10" y="46" font-size="11.5" font-weight="700" fill="#064e3b">PK,FK staff_id</text>
+    <text x="10" y="64" font-size="11" fill="#065f46">specialization</text>
+  </g>
+  <g transform="translate(1375,730)">
+    <rect width="140" height="80" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="140" height="26" rx="8" fill="#059669"/>
+    <text x="70" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">NURSE</text>
+    <text x="10" y="46" font-size="11.5" font-weight="700" fill="#064e3b">PK,FK staff_id</text>
+    <text x="10" y="64" font-size="11" fill="#065f46">certification</text>
+  </g>
+
+  <!-- EQUIPMENT & EQUIPMENT_SERVICE -->
+  <g transform="translate(1250,315)">
+    <rect width="250" height="90" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="250" height="26" rx="8" fill="#059669"/>
+    <text x="125" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">EQUIPMENT</text>
+    <text x="12" y="45" font-size="11.5" font-weight="700" fill="#064e3b">PK equipment_id</text>
+    <text x="12" y="64" font-size="11.5" fill="#065f46">FK room_id → OPERATING_ROOM</text>
+  </g>
+  <g transform="translate(1250,430)">
+    <rect width="250" height="85" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect width="250" height="26" rx="8" fill="#059669"/>
+    <text x="125" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">EQUIPMENT_SERVICE</text>
+    <text x="12" y="45" font-size="11.5" font-weight="700" fill="#064e3b">PK service_id</text>
+    <text x="12" y="64" font-size="11.5" fill="#065f46">FK equipment_id → EQUIPMENT</text>
+  </g>
+
+  <!-- OR Relationships -->
+  <line x1="1055" y1="265" x2="1055" y2="340" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="1250" y1="220" x2="1150" y2="340" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="1375" y1="255" x2="1375" y2="315" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="1375" y1="405" x2="1375" y2="430" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="1055" y1="490" x2="1055" y2="565" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="1250" y1="615" x2="1170" y2="615" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="1330" y1="665" x2="1290" y2="730" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="1410" y1="665" x2="1445" y2="730" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+</svg>
