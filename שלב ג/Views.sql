@@ -102,11 +102,13 @@ SELECT surgery_status,
  GROUP BY surgery_status
  ORDER BY surgeries DESC, surgery_status;
 
--- Q4 / operating rooms: active upcoming surgery schedule, with lab context.
+-- Q4 / operating rooms: active and truly upcoming surgery schedule, with lab context.
+-- 'in_progress' surgeries are always included; 'scheduled' only if date >= today.
 SELECT surgery_id, scheduled_date, surgery_status,
        operating_patient_name, room_number, lead_surgeon_name,
        lab_order_count, completed_lab_orders, last_lab_order_date
   FROM public.v_surgeries_with_lab_context
- WHERE surgery_status IN ('scheduled', 'in_progress')
- ORDER BY scheduled_date DESC, surgery_id
+ WHERE surgery_status = 'in_progress'
+    OR (surgery_status = 'scheduled' AND scheduled_date >= CURRENT_DATE)
+ ORDER BY scheduled_date ASC, surgery_id
  LIMIT 10;
