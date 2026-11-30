@@ -74,11 +74,11 @@ SELECT * FROM public.v_lab_orders_with_surgical_history ORDER BY order_id LIMIT 
 SELECT * FROM public.v_surgeries_with_lab_context ORDER BY surgery_id LIMIT 10;
 
 -- ----------------------- Two queries per view --------------------------
--- Q1 / laboratory: order volume by status and known surgical history.
+-- Q1 / laboratory: order volume by status and patient surgical history.
 SELECT order_status,
        (operating_patient_id IS NOT NULL) AS verified_patient_link,
        COUNT(*) AS lab_order_count,
-       COUNT(*) FILTER (WHERE surgery_count > 0) AS orders_for_prior_surgery_patients
+       COUNT(*) FILTER (WHERE surgery_count > 0) AS orders_with_surgical_history
   FROM public.v_lab_orders_with_surgical_history
  GROUP BY order_status, (operating_patient_id IS NOT NULL)
  ORDER BY order_status, verified_patient_link DESC;
