@@ -53,13 +53,13 @@
 
 ## תוכן הקבצים
 
-- [`insertTables.sql`](insertTables.sql) — סקריפט ראשי המפעיל את שלוש השיטות בטרנזקציה אחת באמצעות `\ir`.
-- [`01_manual/01_manual.sql`](01_manual/01_manual.sql) — שיטה 1 (הזנה ידנית).
-- [`02_python/02_generate_python_data.py`](02_python/02_generate_python_data.py) — מחולל הנתונים ב־Python (ספרייה סטנדרטית בלבד).
-- [`02_python/02_python_generated.sql`](02_python/02_python_generated.sql) — פלט ה־SQL של שיטה 2.
-- [`03_postgres_native/03_postgres_native.sql`](03_postgres_native/03_postgres_native.sql) — שיטה 3 (`generate_series`).
-- [`validateCounts.sql`](validateCounts.sql) — בדיקות כמות, מפתחות זרים והיעדר רשומות יתומות.
-- [`check_data_before_postgres.py`](check_data_before_postgres.py) — בדיקת תקינות מקומית על SQLite לשיטות 1–2 ולמזהי שיטה 3.
+- **סקריפט אכלוס ראשי:** [`insertTables.sql`](insertTables.sql) — מפעיל את שלוש השיטות בטרנזקציה אחת באמצעות `\ir`.
+- **שיטה 1 (הזנה ידנית):** [`01_manual/01_manual.sql`](01_manual/01_manual.sql).
+- **שיטה 2 (מחולל Python):** [`02_python/02_generate_python_data.py`](02_python/02_generate_python_data.py) (ספרייה סטנדרטית בלבד).
+- **שיטה 2 (פלט SQL):** [`02_python/02_python_generated.sql`](02_python/02_python_generated.sql).
+- **שיטה 3 (`generate_series`):** [`03_postgres_native/03_postgres_native.sql`](03_postgres_native/03_postgres_native.sql).
+- **בדיקת כמויות וקשרים:** [`validateCounts.sql`](validateCounts.sql) — בדיקות כמות, מפתחות זרים והיעדר רשומות יתומות.
+- **בדיקת תקינות מקומית:** [`check_data_before_postgres.py`](check_data_before_postgres.py) — בדיקה על SQLite לשיטות 1–2 ולמזהי שיטה 3.
 
 ## הערה על תרגום הנתונים לאנגלית (`04_translate_existing_data_to_english.sql`)
 
