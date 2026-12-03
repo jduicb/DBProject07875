@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict EOzydX68UiCUIdhYOftOM213uGwo3nFKawYSCknPHbVunKYiCBxfO0sy1cyxllQ
+\restrict Y9zqibh6MP75JAkcXVheZJdgM8olFnTqGXg6EE9YzZZJ1DHjOeOwxVsZr7VCldX
 
 -- Dumped from database version 18.6 (Debian 18.6-1.pgdg13+2)
 -- Dumped by pg_dump version 18.6 (Debian 18.6-1.pgdg13+2)
@@ -180,34 +180,73 @@ $$;
 ALTER FUNCTION public.get_patient_lab_summary(p_patient_id integer) OWNER TO admin;
 
 --
--- Name: get_surgery_review(date, date, refcursor); Type: FUNCTION; Schema: public; Owner: admin
+-- Name: get_surgery_review(date, date, refcursor, boolean); Type: FUNCTION; Schema: public; Owner: admin
 --
 
-CREATE FUNCTION public.get_surgery_review(p_from date, p_to date, p_cursor refcursor DEFAULT 'surgery_review'::refcursor) RETURNS refcursor
+CREATE FUNCTION public.get_surgery_review(p_from date, p_to date, p_cursor refcursor DEFAULT 'surgery_review'::refcursor, p_only_actionable boolean DEFAULT false) RETURNS refcursor
     LANGUAGE plpgsql
     AS $$
+DECLARE
+    v_only_actionable boolean := coalesce(p_only_actionable, false);
 BEGIN
     IF p_from IS NULL OR p_to IS NULL OR p_from > p_to THEN
         RAISE EXCEPTION 'Invalid date interval: % to %', p_from, p_to
             USING ERRCODE = '22023';
     END IF;
     OPEN p_cursor FOR
-        SELECT v.surgery_id, v.scheduled_date, v.surgery_status,
-               v.lab_patient_id, v.lab_order_count, v.completed_lab_orders,
-               CASE WHEN v.lab_patient_id IS NULL THEN 'identity_unmapped'
-                    WHEN v.lab_order_count = 0 THEN 'no_lab_history'
-                    WHEN v.completed_lab_orders < v.lab_order_count THEN 'open_lab_history'
-                    ELSE 'history_available' END AS review_reason
-        FROM public.v_surgeries_with_lab_context v
-        WHERE v.scheduled_date BETWEEN p_from AND p_to
-          AND v.surgery_status IN ('scheduled', 'in_progress')
-        ORDER BY v.scheduled_date, v.surgery_id;
+        WITH flagged_orders AS (
+            SELECT o.patient_id AS lab_patient_id,
+                   count(*)::bigint AS flagged_lab_orders
+            FROM public.lab_order o
+            WHERE o.review_state = 'needs_review'
+            GROUP BY o.patient_id
+        ),
+        classified AS (
+            SELECT v.surgery_id,
+                   v.scheduled_date,
+                   v.surgery_status,
+                   v.lab_patient_id,
+                   v.lab_order_count,
+                   v.completed_lab_orders,
+                   coalesce(f.flagged_lab_orders, 0::bigint) AS flagged_lab_orders,
+                   CASE
+                       WHEN v.lab_patient_id IS NULL THEN 'identity_unmapped'
+                       WHEN v.lab_order_count = 0 THEN 'no_lab_history'
+                       WHEN v.completed_lab_orders < v.lab_order_count THEN 'open_lab_history'
+                       ELSE 'history_available'
+                   END AS review_reason
+            FROM public.v_surgeries_with_lab_context v
+            LEFT JOIN flagged_orders f ON f.lab_patient_id = v.lab_patient_id
+            WHERE v.scheduled_date BETWEEN p_from AND p_to
+              AND v.surgery_status IN ('scheduled', 'in_progress')
+        )
+        SELECT c.surgery_id,
+               c.scheduled_date,
+               c.surgery_status,
+               c.lab_patient_id,
+               c.lab_order_count,
+               c.completed_lab_orders,
+               c.flagged_lab_orders,
+               c.review_reason,
+               CASE
+                   WHEN c.surgery_status = 'in_progress'
+                        AND (c.review_reason <> 'history_available' OR c.flagged_lab_orders > 0) THEN 1
+                   WHEN c.flagged_lab_orders > 0 THEN 1
+                   WHEN c.review_reason IN ('open_lab_history', 'no_lab_history') THEN 2
+                   WHEN c.review_reason = 'identity_unmapped' THEN 3
+                   ELSE 4
+               END AS review_priority
+        FROM classified c
+        WHERE NOT v_only_actionable
+           OR c.review_reason <> 'history_available'
+           OR c.flagged_lab_orders > 0
+        ORDER BY review_priority, c.scheduled_date, c.surgery_id;
     RETURN p_cursor;
 END;
 $$;
 
 
-ALTER FUNCTION public.get_surgery_review(p_from date, p_to date, p_cursor refcursor) OWNER TO admin;
+ALTER FUNCTION public.get_surgery_review(p_from date, p_to date, p_cursor refcursor, p_only_actionable boolean) OWNER TO admin;
 
 --
 -- Name: refresh_surgery_review(date, date); Type: PROCEDURE; Schema: public; Owner: admin
@@ -321,7 +360,8 @@ CREATE FUNCTION public.validate_order_review() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    IF NEW.review_state NOT IN ('not_reviewed','needs_review','consistent') THEN
+    IF NEW.review_state IS NULL
+       OR NEW.review_state NOT IN ('not_reviewed','needs_review','consistent') THEN
         RAISE EXCEPTION 'Invalid review_state: %', NEW.review_state USING ERRCODE = '23514';
     END IF;
     IF (NEW.review_state = 'not_reviewed' AND NEW.reviewed_at IS NOT NULL)
@@ -837,7 +877,7 @@ CREATE TABLE public.patient_identity_link (
     verification_note text,
     verified_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT chk_manual_verification_note CHECK ((((verification_method)::text <> 'manual_verified'::text) OR (NULLIF(btrim(verification_note), ''::text) IS NOT NULL))),
-    CONSTRAINT patient_identity_link_verification_method_check CHECK (((verification_method)::text = ANY ((ARRAY['exact_name_dob'::character varying, 'manual_verified'::character varying])::text[])))
+    CONSTRAINT patient_identity_link_verification_method_check CHECK (((verification_method)::text = ANY (ARRAY[('exact_name_dob'::character varying)::text, ('manual_verified'::character varying)::text])))
 );
 
 
@@ -60968,18 +61008,18 @@ COPY public.lab_order (order_id, ordered_at, priority, order_status, requested_d
 19996	2025-06-16 21:32:00	2	in_progress	Emergency	1853	457	not_reviewed	\N
 19997	2025-06-16 22:09:00	3	pending	Internal Medicine	1890	468	not_reviewed	\N
 19999	2025-06-16 23:23:00	2	in_progress	Pediatrics	1964	490	not_reviewed	\N
-20000	2025-06-17 00:00:00	3	pending	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-1	2026-09-01 08:00:00	1	completed	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-719	2025-02-06 18:17:00	3	pending	Internal Medicine	1	438	consistent	2026-11-28 19:36:01.90775+00
-2000	2025-02-21 17:20:00	3	pending	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-4000	2025-04-14 02:40:00	2	in_progress	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-6000	2025-06-04 12:00:00	1	completed	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-8000	2025-07-25 21:20:00	3	pending	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-10000	2025-09-15 06:40:00	2	in_progress	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-12000	2025-11-05 16:00:00	1	completed	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-14000	2025-01-13 20:00:00	3	pending	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-16000	2025-03-06 05:20:00	2	in_progress	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
-18000	2025-04-26 14:40:00	1	completed	Emergency	1	1	consistent	2026-11-28 19:36:01.90775+00
+20000	2025-06-17 00:00:00	3	pending	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+1	2026-09-01 08:00:00	1	completed	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+719	2025-02-06 18:17:00	3	pending	Internal Medicine	1	438	consistent	2026-12-03 12:33:53.811578+00
+2000	2025-02-21 17:20:00	3	pending	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+4000	2025-04-14 02:40:00	2	in_progress	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+6000	2025-06-04 12:00:00	1	completed	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+8000	2025-07-25 21:20:00	3	pending	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+10000	2025-09-15 06:40:00	2	in_progress	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+12000	2025-11-05 16:00:00	1	completed	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+14000	2025-01-13 20:00:00	3	pending	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+16000	2025-03-06 05:20:00	2	in_progress	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
+18000	2025-04-26 14:40:00	1	completed	Emergency	1	1	consistent	2026-12-03 12:33:53.811578+00
 \.
 
 
@@ -64020,18 +64060,18 @@ COPY public.patient_identity_link (lab_patient_id, operating_patient_id, verific
 --
 
 COPY public.stage_d_order_review_audit (audit_id, order_id, old_state, new_state, old_reviewed_at, new_reviewed_at, changed_at, changed_by) FROM stdin;
-27	1	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.907974+00	admin
-28	719	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908028+00	admin
-29	2000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908064+00	admin
-30	4000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908095+00	admin
-31	6000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908135+00	admin
-32	8000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908165+00	admin
-33	10000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908195+00	admin
-34	12000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908225+00	admin
-35	14000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908255+00	admin
-36	16000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908279+00	admin
-37	18000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.908302+00	admin
-38	20000	not_reviewed	consistent	\N	2026-11-28 19:36:01.90775+00	2026-11-28 19:36:01.90832+00	admin
+29	1	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.812145+00	admin
+30	719	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.812295+00	admin
+31	2000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.812402+00	admin
+32	4000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.812604+00	admin
+33	6000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.812749+00	admin
+34	8000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.812845+00	admin
+35	10000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.812933+00	admin
+36	12000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.813017+00	admin
+37	14000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.813098+00	admin
+38	16000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.813183+00	admin
+39	18000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.813408+00	admin
+40	20000	not_reviewed	consistent	\N	2026-12-03 12:33:53.811578+00	2026-12-03 12:33:53.813516+00	admin
 \.
 
 
@@ -64040,49 +64080,49 @@ COPY public.stage_d_order_review_audit (audit_id, order_id, old_state, new_state
 --
 
 COPY public.stage_d_surgery_review (surgery_id, scheduled_date, surgery_status, lab_patient_id, lab_order_count, completed_lab_orders, review_reason, checked_at) FROM stdin;
-12	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-502	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-563	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-2145	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-2619	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-3704	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-4191	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-4291	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-4607	2027-06-28	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-5297	2027-06-28	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-5489	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-5716	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-5908	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-6303	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-6419	2027-06-29	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-6961	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-8434	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-8617	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-8834	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-9763	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-9973	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-10860	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-11069	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-11752	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-12137	2027-06-29	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-12400	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-12689	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-12719	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-13802	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-15520	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-15588	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-15861	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-16088	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-16567	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-16949	2027-06-29	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-17183	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-17379	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-17412	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-19045	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-19250	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-19487	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-19672	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
-19934	2027-06-29	scheduled	\N	0	0	identity_unmapped	2026-11-28 19:36:01.448275+00
+12	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+502	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+563	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+2145	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+2619	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+3704	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+4191	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+4291	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+4607	2027-06-28	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+5297	2027-06-28	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+5489	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+5716	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+5908	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+6303	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+6419	2027-06-29	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+6961	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+8434	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+8617	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+8834	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+9763	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+9973	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+10860	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+11069	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+11752	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+12137	2027-06-29	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+12400	2027-06-25	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+12689	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+12719	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+13802	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+15520	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+15588	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+15861	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+16088	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+16567	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+16949	2027-06-29	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+17183	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+17379	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+17412	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+19045	2027-06-23	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+19250	2027-06-24	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+19487	2027-06-26	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+19672	2027-06-27	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
+19934	2027-06-29	scheduled	\N	0	0	identity_unmapped	2026-12-03 12:33:24.769137+00
 \.
 
 
@@ -64090,7 +64130,7 @@ COPY public.stage_d_surgery_review (surgery_id, scheduled_date, surgery_status, 
 -- Name: stage_d_order_review_audit_audit_id_seq; Type: SEQUENCE SET; Schema: public; Owner: admin
 --
 
-SELECT pg_catalog.setval('public.stage_d_order_review_audit_audit_id_seq', 38, true);
+SELECT pg_catalog.setval('public.stage_d_order_review_audit_audit_id_seq', 44, true);
 
 
 --
@@ -64259,5 +64299,5 @@ ALTER TABLE ONLY public.stage_d_surgery_review
 -- PostgreSQL database dump complete
 --
 
-\unrestrict EOzydX68UiCUIdhYOftOM213uGwo3nFKawYSCknPHbVunKYiCBxfO0sy1cyxllQ
+\unrestrict Y9zqibh6MP75JAkcXVheZJdgM8olFnTqGXg6EE9YzZZJ1DHjOeOwxVsZr7VCldX
 

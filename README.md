@@ -87,9 +87,9 @@
 
 ### שלב ד׳ — תכנות PL/pgSQL
 
-- **שכבת `PL/pgSQL` מלאה:** שינויי סכמה מבוקרים ([`AlterTable.sql`](שלב%20ד/AlterTable.sql)), 2 פונקציות (`get_surgery_review` עם `REFCURSOR` ו־`get_patient_lab_summary` עם `JSONB`), 2 פרוצדורות (`refresh_surgery_review`, `review_patient_orders`), 2 טריגרים (`trg_validate_order_review`, `trg_audit_order_review`), 2 תוכניות ראשיות ([`MainSurgeryReview.sql`](שלב%20ד/MainSurgeryReview.sql), [`MainPatientReview.sql`](שלב%20ד/MainPatientReview.sql)) וחבילת אימות ([`Verify.sql`](שלב%20ד/Verify.sql)).
-- **תיעוד וגיבוי:** 11 צילומי מסך אמיתיים מ־`pgAdmin 4` בתיקיית `שלב ד/Screenshots/` וגיבוי כפול מאומת בשחזור (`backup4_lab.sql`, `backup4_operating.dump`).
-- **תג הגשה:** `שלב_ד` (וכן `stage-d`).
+- **שכבת `PL/pgSQL` מלאה:** שינויי סכמה מבוקרים ([`AlterTable.sql`](שלב%20ד/AlterTable.sql)), 2 פונקציות (`get_surgery_review` עם `REFCURSOR`, סינון אופציונלי ותיעדוף מנהלי ו־`get_patient_lab_summary` עם `JSONB`), 2 פרוצדורות (`refresh_surgery_review`, `review_patient_orders`), 2 טריגרים (`trg_validate_order_review`, `trg_audit_order_review`), 2 תוכניות ראשיות ([`MainSurgeryReview.sql`](שלב%20ד/MainSurgeryReview.sql), [`MainPatientReview.sql`](שלב%20ד/MainPatientReview.sql)) ותוכניות עזר ([`Install.sql`](שלב%20ד/Install.sql), [`Verify.sql`](שלב%20ד/Verify.sql)).
+- **תיעוד וגיבוי:** 16 צילומי מסך אמיתיים מ־`pgAdmin 4` בתיקיית `שלב ד/Screenshots/` (כולל הוכחת 4 מצבי הסיווג הסינתטיים ב־`ROLLBACK`) וגיבוי כפול מאומת בשחזור (`backup4_lab.sql`, `backup4_operating.dump`).
+- **תג הגשה:** `שלב_ד`.
 
 **[לדוח הפרויקט המלא של שלב ד׳](שלב%20ד/דוח%20הפרויקט%20שלב%20ד.md)** · [מדריך שלב ד׳](שלב%20ד/README.md)
 

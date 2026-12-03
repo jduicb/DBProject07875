@@ -1,7 +1,8 @@
 CREATE OR REPLACE FUNCTION public.validate_order_review()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF NEW.review_state NOT IN ('not_reviewed','needs_review','consistent') THEN
+    IF NEW.review_state IS NULL
+       OR NEW.review_state NOT IN ('not_reviewed','needs_review','consistent') THEN
         RAISE EXCEPTION 'Invalid review_state: %', NEW.review_state USING ERRCODE = '23514';
     END IF;
     IF (NEW.review_state = 'not_reviewed' AND NEW.reviewed_at IS NOT NULL)

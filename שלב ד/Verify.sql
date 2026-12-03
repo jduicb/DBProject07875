@@ -33,6 +33,20 @@ BEGIN
         WHERE scheduled_date BETWEEN v_to - 6 AND v_to AND surgery_status IN ('scheduled','in_progress');
     IF v_actual <> v_expected OR v_actual = 0 THEN RAISE EXCEPTION 'F1 row mismatch'; END IF;
     RAISE NOTICE 'PASS F1 cursor rows: %', v_actual;
+    -- F1 optional actionable filter + administrative priority column check.
+    v_actual := 0;
+    v_cursor := public.get_surgery_review(v_to - 6, v_to, 'verify_actionable_cursor', true);
+    LOOP
+        FETCH v_cursor INTO r;
+        EXIT WHEN NOT FOUND;
+        IF r.review_priority NOT BETWEEN 1 AND 3 OR r.flagged_lab_orders < 0 THEN
+            RAISE EXCEPTION 'F1 unexpected actionable row: priority=%, flagged=%',
+                r.review_priority, r.flagged_lab_orders;
+        END IF;
+        v_actual := v_actual + 1;
+    END LOOP;
+    CLOSE v_cursor;
+    RAISE NOTICE 'PASS F1 actionable filter rows: %', v_actual;
     CALL public.refresh_surgery_review(v_to - 6, v_to);
     CALL public.refresh_surgery_review(v_to - 6, v_to);
     SELECT count(*) INTO v_actual FROM public.stage_d_surgery_review WHERE scheduled_date BETWEEN v_to - 6 AND v_to;
@@ -46,11 +60,15 @@ BEGIN
     v_summary := public.get_patient_lab_summary(v_patient);
     IF (v_summary->>'orders')::bigint <> v_expected + 1 THEN RAISE EXCEPTION 'F2 order count mismatch'; END IF;
     RAISE NOTICE 'PASS F2 summary: %', v_summary;
-    -- Trigger 1: invalid value and timestamp; rollback only failing statements.
+    -- Trigger 1: invalid value, NULL state, and timestamp; rollback only failing statements.
     BEGIN
         UPDATE public.lab_order SET review_state = 'invalid' WHERE order_id = v_order;
         RAISE EXCEPTION 'Trigger should reject invalid state';
     EXCEPTION WHEN check_violation THEN RAISE NOTICE 'PASS T1 invalid state'; END;
+    BEGIN
+        UPDATE public.lab_order SET review_state = NULL WHERE order_id = v_order;
+        RAISE EXCEPTION 'Trigger should reject NULL state';
+    EXCEPTION WHEN check_violation THEN RAISE NOTICE 'PASS T1 null state'; END;
     BEGIN
         UPDATE public.lab_order SET review_state = 'consistent' WHERE order_id = v_order;
         RAISE EXCEPTION 'Trigger should reject missing timestamp';
