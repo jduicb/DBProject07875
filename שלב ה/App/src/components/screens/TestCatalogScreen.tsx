@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Pagination, usePagination } from '../common/Pagination';
 import {
   FlaskConical,
   Search,
@@ -18,7 +19,7 @@ import { useLabData } from '../../context/LabDataContext';
 import { LabTest } from '../../types/database';
 
 export const TestCatalogScreen: React.FC = () => {
-  const { tests, addTest, updateTest, getTestOrdersCount } = useLabData();
+  const { tests, addTest, updateTest, getTestOrdersCount, readOnly } = useLabData();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -58,6 +59,8 @@ export const TestCatalogScreen: React.FC = () => {
 
     return matchesSearch && matchesCategory && matchesStatus;
   });
+
+  const page = usePagination(filteredTests, searchQuery + '|' + selectedCategory + '|' + statusFilter);
 
   const handleOpenAddModal = () => {
     setEditingTest(null);
@@ -139,6 +142,8 @@ export const TestCatalogScreen: React.FC = () => {
         </div>
 
         <button
+          disabled={readOnly}
+          title={readOnly ? 'פעולות כתיבה יתווספו בגרסה הבאה' : undefined}
           onClick={handleOpenAddModal}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-medium shadow-sm transition-colors text-sm shrink-0"
         >
@@ -251,7 +256,7 @@ export const TestCatalogScreen: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredTests.map((test) => {
+                page.rows.map((test) => {
                   const ordersCount = getTestOrdersCount(test.test_id);
 
                   return (
@@ -299,6 +304,7 @@ export const TestCatalogScreen: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4 text-center">
                         <button
+                          disabled={readOnly}
                           onClick={() => handleOpenEditModal(test)}
                           className="px-2.5 py-1 text-xs font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-md transition-colors inline-flex items-center gap-1"
                         >
@@ -313,6 +319,7 @@ export const TestCatalogScreen: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pagination {...page} />
       </div>
 
       {/* Add / Edit Test Modal */}

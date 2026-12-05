@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Database, RotateCcw, Menu, ShieldCheck } from 'lucide-react';
+import { Activity, RotateCcw, Menu, ShieldCheck } from 'lucide-react';
 import { useLabData } from '../../context/LabDataContext';
 
 interface NavbarProps {
@@ -7,7 +7,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
-  const { setIsSchemaModalOpen, resetToMockData, orders } = useLabData();
+  const { reload, orders, health } = useLabData();
 
   const activeOrdersCount = orders.filter((o) => o.order_status !== 'completed' && o.order_status !== 'cancelled').length;
   const statOrdersCount = orders.filter((o) => o.priority === 'stat' && o.order_status !== 'completed').length;
@@ -53,29 +53,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           </div>
         )}
 
-        {/* Database Schema Button */}
-        <button
-          onClick={() => setIsSchemaModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-50 text-sky-800 border border-sky-200 rounded-lg text-xs sm:text-sm font-medium hover:bg-sky-100 hover:border-sky-300 transition-all shadow-2xs"
-          title="צפייה במודל הישויות, מפתחות ראשיים, זרים ושאילתות SQL לקורס מסדי נתונים"
-        >
-          <Database className="w-4 h-4 text-sky-600" />
-          <span className="hidden sm:inline font-semibold">סכמת מסד נתונים (ERD)</span>
-          <span className="sm:hidden font-medium">ERD</span>
-        </button>
+        <div className="hidden md:block text-xs text-slate-600">
+          <div className="text-emerald-700 font-medium">PostgreSQL — קריאה בלבד</div>
+          <div>חדרי ניתוח: {health ? (health.operating ? 'מחובר' : 'לא זמין') : 'לא אומת'}</div>
+        </div>
 
-        {/* Reset Mock Data button */}
+        {/* Reload database snapshot */}
         <button
-          onClick={() => {
-            if (confirm('האם לאפס את כל הנתונים לברירת המחדל ההתחלתית?')) {
-              resetToMockData();
-            }
-          }}
+          onClick={reload}
           className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-slate-600 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium hover:bg-slate-100 transition-colors"
-          title="איפוס נתוני דוגמה מקומיים"
+          title="רענון נתונים מ-PostgreSQL"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">איפוס נתונים</span>
+          <span className="hidden sm:inline">רענון נתונים</span>
         </button>
       </div>
     </header>

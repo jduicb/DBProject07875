@@ -11,7 +11,6 @@ import { PatientsScreen } from './components/screens/PatientsScreen';
 import { OrdersScreen } from './components/screens/OrdersScreen';
 import { TestCatalogScreen } from './components/screens/TestCatalogScreen';
 import { TechnicianWorkstationScreen } from './components/screens/TechnicianWorkstationScreen';
-import { DatabaseSchemaModal } from './components/modals/DatabaseSchemaModal';
 import { ToastContainer } from './components/common/ToastContainer';
 
 const MainApp: React.FC = () => {
@@ -51,6 +50,9 @@ const MainApp: React.FC = () => {
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+          <div role="status" className="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">
+            נתונים אמיתיים מ-PostgreSQL · גרסת קריאה בלבד · פעולות כתיבה יתווספו בגרסה הבאה.
+          </div>
           {activeScreen === 'patients' && (
             <PatientsScreen
               onNavigateToOrderWithPatient={handleNavigateToOrderWithPatient}
@@ -77,8 +79,6 @@ const MainApp: React.FC = () => {
         </main>
       </div>
 
-      {/* Database Schema & ERD Inspection Modal for Database Course */}
-      <DatabaseSchemaModal />
 
       {/* Floating System Toasts */}
       <ToastContainer />
