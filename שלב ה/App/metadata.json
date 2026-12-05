@@ -1,0 +1,6 @@
+{
+  "name": "Hospital Lab Management",
+  "description": "מערכת ניהול מעבדת בדיקות בבית חולים - אפיון והדמיה של מסכי מערכת ומסד נתונים רפואי עבור קורס מסדי נתונים.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
