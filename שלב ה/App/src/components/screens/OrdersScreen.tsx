@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Pagination, usePagination } from '../common/Pagination';
 import {
   ClipboardList,
   Search,
@@ -47,6 +48,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
     getPatient,
     getTechnician,
     updateOrderStatus,
+    readOnly,
   } = useLabData();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,7 +82,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
   // Open modal if initialPatientId passed
   useEffect(() => {
-    if (initialPatientId) {
+    if (initialPatientId && !readOnly) {
       setSelectedPatientId(initialPatientId);
       setNewOrderId(generateNextOrderId());
       setIsCreateModalOpen(true);
@@ -168,6 +170,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
     return matchesQuery && matchesStatus && matchesPriority;
   });
 
+  const page = usePagination(filteredOrders, searchQuery + '|' + statusFilter + '|' + priorityFilter);
+
   const activeOrdersCount = orders.filter(
     (o) => o.order_status !== 'completed' && o.order_status !== 'cancelled'
   ).length;
@@ -187,6 +191,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
         </div>
 
         <button
+          disabled={readOnly}
+          title={readOnly ? 'פעולות כתיבה יתווספו בגרסה הבאה' : undefined}
           onClick={handleOpenCreateModal}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-medium shadow-sm transition-colors text-sm shrink-0"
         >
@@ -225,7 +231,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
           <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="חיפוש לפי מספר הזמנה, שם מטופל, ת״ז, מחלקה או טכנאי..."
+            placeholder="חיפוש לפי מספר הזמנה, שם מטופל, מזהה מטופל, מחלקה או טכנאי..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pr-10 pl-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -285,7 +291,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map((order) => {
+                page.rows.map((order) => {
                   const patient = getPatient(order.patient_id);
                   const tech = getTechnician(order.technician_id);
                   const orderTests = getOrderTests(order.order_id);
@@ -315,7 +321,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           {patient ? patient.full_name : order.patient_id}
                         </div>
                         <div className="text-[11px] font-mono text-slate-400">
-                          ת״ז: {order.patient_id}
+                          מזהה מטופל: {order.patient_id}
                         </div>
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-600">
@@ -381,6 +387,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
             </tbody>
           </table>
         </div>
+        <Pagination {...page} />
       </div>
 
       {/* Modal: New Order Creation */}
@@ -455,7 +462,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     <option value="">-- בחר מטופל --</option>
                     {patients.map((p) => (
                       <option key={p.patient_id} value={p.patient_id}>
-                        {p.full_name} (ת״ז: {p.patient_id}) - {p.insurance_provider || 'כללי'}
+                        {p.full_name} (מזהה מטופל: {p.patient_id}) - {p.insurance_provider || 'כללי'}
                       </option>
                     ))}
                   </select>
@@ -646,7 +653,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     return patient ? (
                       <div className="mt-1">
                         <div className="font-bold text-slate-800 text-sm">{patient.full_name}</div>
-                        <div className="text-xs text-slate-500 font-mono">ת״ז: {patient.patient_id}</div>
+                        <div className="text-xs text-slate-500 font-mono">מזהה מטופל: {patient.patient_id}</div>
                         <div className="text-xs text-slate-500">
                           {patient.insurance_provider} | {patient.phone || 'ללא טלפון'}
                         </div>
@@ -689,8 +696,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                       <select
+                        disabled={readOnly}
                         value={selectedOrder.order_status}
                         onChange={(e) => {
+                          if (readOnly) return;
                           const newStat = e.target.value as OrderStatus;
                           updateOrderStatus(selectedOrder.order_id, newStat);
                           setSelectedOrder({ ...selectedOrder, order_status: newStat });
@@ -781,7 +790,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                   }}
                   className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
                 >
-                  <span>עבור להזנת תוצאות במסך עובדי המעבדה</span>
+                  <span>עבור לפרטי הבדיקות במסך עובדי המעבדה</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               ) : (

@@ -47,6 +47,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
     updateContainsResult,
     updateOrderStatus,
     showToast,
+    readOnly,
   } = useLabData();
 
   // Selected technician ID (INT, e.g. 101)
@@ -307,7 +308,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-sky-100 mt-1.5">
                       <span>
-                        מטופל: <strong>{activePatient?.full_name}</strong> (ת״ז: {activeOrder.patient_id})
+                        מטופל: <strong>{activePatient?.full_name}</strong> (מזהה מטופל: {activeOrder.patient_id})
                       </span>
                       <span>•</span>
                       <span>מחלקה: {activeOrder.requested_department || 'כללי'}</span>
@@ -319,6 +320,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-white/90">סטטוס הזמנה כולל:</span>
                     <select
+                      disabled={readOnly}
                       value={activeOrder.order_status}
                       onChange={(e) => updateOrderStatus(activeOrder.order_id, e.target.value as any)}
                       className="text-xs font-bold bg-white text-slate-800 rounded-lg px-2.5 py-1.5 shadow-xs focus:outline-none"
@@ -398,6 +400,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
                               return (
                                 <button
                                   key={st}
+                                  disabled={readOnly}
                                   type="button"
                                   onClick={() =>
                                     setStatusDrafts((prev) => ({ ...prev, [key]: st }))
@@ -428,6 +431,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
                             <span className="text-[10px] text-slate-600">תבניות מהירות:</span>
                             <button
                               type="button"
+                              disabled={readOnly}
                               onClick={() => applyPreset(ot.test_id, 'בדיקה תקינה, כל הערכים בטווח הנורמה.')}
                               className="text-[10px] bg-white border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 px-2 py-0.5 rounded transition-colors text-slate-600"
                             >
@@ -435,6 +439,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
                             </button>
                             <button
                               type="button"
+                              disabled={readOnly}
                               onClick={() => applyPreset(ot.test_id, 'ערכים חריגים מחוץ לנורמה - הועברה התרעה לרופא המטפל.')}
                               className="text-[10px] bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 px-2 py-0.5 rounded transition-colors text-slate-600"
                             >
@@ -442,6 +447,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
                             </button>
                             <button
                               type="button"
+                              disabled={readOnly}
                               onClick={() => applyPreset(ot.test_id, 'ערכים גבוליים, מומלצת בדיקה חוזרת בעוד 48 שעות.')}
                               className="text-[10px] bg-white border border-slate-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 px-2 py-0.5 rounded transition-colors text-slate-600"
                             >
@@ -452,6 +458,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
 
                         <textarea
                           rows={2}
+                          readOnly={readOnly}
                           value={currentResult}
                           onChange={(e) =>
                             setResultDrafts((prev) => ({ ...prev, [key]: e.target.value }))
@@ -478,6 +485,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
 
                         <button
                           type="button"
+                          disabled={readOnly}
                           onClick={() => handleSaveTest(ot.test_id)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-medium shadow-xs transition-colors"
                         >
