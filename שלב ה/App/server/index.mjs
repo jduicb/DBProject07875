@@ -3,6 +3,7 @@ import express from 'express';
 import pg from 'pg';
 import { tables, pageArgs, readPage, readSnapshot } from './queries.mjs';
 import { InputError, readRecord, mutateRecord } from './crud.mjs';
+import * as op from './operating.mjs';
 
 function makePool(prefix, defaults, writable = false) {
   const port = Number(process.env[prefix + '_PORT'] || defaults.port);
@@ -23,7 +24,7 @@ function makePool(prefix, defaults, writable = false) {
 }
 
 const lab = makePool('LAB_DB', { port: 5432, database: 'my_database', user: 'admin' }, true);
-const operating = makePool('OPERATING_DB', { port: 5433, database: 'operating_rooms', user: 'operating_admin' });
+const operating = makePool('OPERATING_DB', { port: 5433, database: 'operating_rooms', user: 'operating_admin' }, true);
 const app = express();
 app.disable('x-powered-by');
 app.use('/api', (req, res, next) => {
@@ -65,6 +66,22 @@ app.put('/api/lab/:table/record', route(async (req,res) => {
 app.delete('/api/lab/:table/record', route(async (req,res) => {
   res.json(await mutateRecord(lab,req.params.table,'delete',req.body?.key,null));
 }));
+app.get('/api/operating/references/:ref',route(async(req,res)=>{
+  res.json(await op.options(req.params.ref==='lab_patient'?lab:operating,req.params.ref,req.query.q??''));
+}));
+app.get('/api/operating/references/:ref/:id',route(async(req,res)=>{
+  if(!/^-?\d+$/.test(req.params.id))throw new InputError('Invalid reference ID');
+  res.json({label:await op.referenceLabel(req.params.ref==='lab_patient'?lab:operating,req.params.ref,Number(req.params.id))});
+}));
+const operatingPool=table=>table==='identity'?lab:operating;
+app.get('/api/operating/:table',route(async(req,res)=>{
+  let p;try{p=pageArgs(req.query);}catch{throw new InputError('Invalid pagination');}
+  res.json(await op.page(operatingPool(req.params.table),req.params.table,p.limit,p.offset));
+}));
+app.post('/api/operating/:table/record',route(async(req,res)=>res.json(await op.record(operatingPool(req.params.table),req.params.table,req.body?.key))));
+app.post('/api/operating/:table/create',route(async(req,res)=>res.status(201).json(await op.mutate(lab,operating,req.params.table,'create',null,req.body?.values))));
+app.put('/api/operating/:table/record',route(async(req,res)=>res.json(await op.mutate(lab,operating,req.params.table,'update',req.body?.key,req.body?.values))));
+app.delete('/api/operating/:table/record',route(async(req,res)=>res.json(await op.mutate(lab,operating,req.params.table,'delete',req.body?.key,null))));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API route' }));
 app.use((error, _req, res, _next) => {
   if (error instanceof InputError) return res.status(error.status).json({error:error.message});
