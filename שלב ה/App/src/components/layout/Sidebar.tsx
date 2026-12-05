@@ -1,8 +1,8 @@
 import React from 'react';
-import { Users, ClipboardList, FlaskConical, Microscope, X } from 'lucide-react';
+import { Users, ClipboardList, FlaskConical, Microscope, Database, X } from 'lucide-react';
 import { useLabData } from '../../context/LabDataContext';
 
-export type ScreenId = 'patients' | 'orders' | 'catalog' | 'workstation';
+export type ScreenId = 'patients' | 'orders' | 'catalog' | 'workstation' | 'lab-crud';
 
 interface SidebarProps {
   activeScreen: ScreenId;
@@ -26,6 +26,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const activeTechCount = technicians.filter((t) => t.active).length;
 
   const navItems = [
+    { id:'lab-crud' as ScreenId, label:'ניהול נתוני מעבדה', sublabel:'CRUD לחמש הטבלאות', icon:Database, badge:'CRUD', badgeColor:'bg-slate-100 text-slate-700' },
     {
       id: 'patients' as ScreenId,
       label: 'ניהול מטופלים',
@@ -90,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Section title */}
         <div className="px-5 pt-6 pb-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-            ארבעת מסכי המערכת
+            מסכי המערכת
           </span>
         </div>
 

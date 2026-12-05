@@ -4,7 +4,7 @@ export const tables = Object.freeze({
   technicians: { from: 'public.lab_technician', sql: 'SELECT technician_id, employee_id, full_name, specialty, active FROM public.lab_technician ORDER BY technician_id' },
   tests: { from: 'public.lab_test', sql: 'SELECT test_id, test_name, category, specimen_type, standard_price, active FROM public.lab_test ORDER BY test_id' },
   orders: { from: 'public.lab_order', sql: "SELECT o.order_id, o.ordered_at::text AS ordered_at, o.priority, o.order_status, o.requested_department, o.patient_id, o.technician_id, p.full_name AS patient_name, t.full_name AS technician_name FROM public.lab_order o JOIN public.patient p USING (patient_id) JOIN public.lab_technician t USING (technician_id) ORDER BY o.order_id" },
-  contains: { from: 'public.contains', sql: 'SELECT c.order_id, c.test_id, c.test_status, c.result_summary, t.test_name FROM public.contains c JOIN public.lab_test t USING (test_id) ORDER BY c.order_id, c.test_id' },
+  contains: { from: 'public.contains', sql: 'SELECT c.order_id, c.test_id, c.test_status, c.result_summary, t.test_name, p.full_name AS patient_name, o.ordered_at::text AS ordered_at FROM public.contains c JOIN public.lab_test t USING (test_id) JOIN public.lab_order o USING (order_id) JOIN public.patient p ON p.patient_id=o.patient_id ORDER BY c.order_id, c.test_id' },
 });
 
 export async function readSnapshot(pool) {
