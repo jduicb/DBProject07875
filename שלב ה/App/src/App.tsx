@@ -53,6 +53,7 @@ const MainApp: React.FC = () => {
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
           <div role="status" className="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">
             נתונים אמיתיים מ-PostgreSQL · יצירה, עדכון ומחיקה במסך ניהול נתוני מעבדה.
+            {activeScreen !== 'lab-crud' && <button className="mr-2 underline font-medium" onClick={() => setActiveScreen('lab-crud')}>פתח מסך ניהול</button>}
           </div>
           {activeScreen === 'patients' && (
             <PatientsScreen

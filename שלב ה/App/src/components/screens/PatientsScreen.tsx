@@ -129,7 +129,7 @@ export const PatientsScreen: React.FC<PatientsScreenProps> = ({ onNavigateToOrde
 
         <button
           disabled={readOnly}
-          title={readOnly ? 'פעולות כתיבה יתווספו בגרסה הבאה' : undefined}
+          title={readOnly ? 'פעולות כתיבה במסך ניהול נתוני מעבדה' : undefined}
           onClick={() => {
             setFormError(null);
             setIsAddModalOpen(true);

@@ -192,7 +192,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
         <button
           disabled={readOnly}
-          title={readOnly ? 'פעולות כתיבה יתווספו בגרסה הבאה' : undefined}
+          title={readOnly ? 'פעולות כתיבה במסך ניהול נתוני מעבדה' : undefined}
           onClick={handleOpenCreateModal}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-medium shadow-sm transition-colors text-sm shrink-0"
         >

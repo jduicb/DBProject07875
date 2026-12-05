@@ -28,7 +28,7 @@ async function request<T>(path:string, method='GET', body?:unknown):Promise<T> {
   return payload as T;
 }
 function toDraft(row:Row,fields:Field[]):Record<string,string> {
-  return Object.fromEntries(fields.map(field=>[field.name,row[field.name] == null ? '' : String(row[field.name]).replace(field.kind==='timestamp'?' ':'\u0000',field.kind==='timestamp'?'T':'\u0000')]));
+  return Object.fromEntries(fields.map(field=>[field.name,row[field.name] == null ? '' : (field.kind==='timestamp' ? String(row[field.name]).replace(' ','T') : String(row[field.name]))]));
 }
 function fieldValue(field:Field,value:string|undefined):string|number|null {
   if (!value?.trim()) {
