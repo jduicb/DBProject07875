@@ -11,6 +11,7 @@ import { PatientsScreen } from './components/screens/PatientsScreen';
 import { OrdersScreen } from './components/screens/OrdersScreen';
 import { TestCatalogScreen } from './components/screens/TestCatalogScreen';
 import { TechnicianWorkstationScreen } from './components/screens/TechnicianWorkstationScreen';
+import { OperatingCrudScreen } from './components/screens/OperatingCrudScreen';
 import { LaboratoryCrudScreen } from './components/screens/LaboratoryCrudScreen';
 import { ToastContainer } from './components/common/ToastContainer';
 
@@ -71,6 +72,8 @@ const MainApp: React.FC = () => {
 
           {activeScreen === 'catalog' && <TestCatalogScreen />}
           {activeScreen === 'lab-crud' && <LaboratoryCrudScreen />}
+          {activeScreen === 'operating-crud' && <OperatingCrudScreen key="operating" />}
+          {activeScreen === 'identity' && <OperatingCrudScreen key="identity" identityOnly />}
 
           {activeScreen === 'workstation' && (
             <TechnicianWorkstationScreen

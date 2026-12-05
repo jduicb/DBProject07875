@@ -1,0 +1,491 @@
+{
+  "patient": {
+    "label": "מטופלי חדרי ניתוח",
+    "keys": [
+      "patient_id"
+    ],
+    "fields": [
+      {
+        "name": "patient_id",
+        "label": "מטופל",
+        "kind": "int"
+      },
+      {
+        "name": "national_id",
+        "label": "תעודת זהות",
+        "kind": "text",
+        "max": 9
+      },
+      {
+        "name": "first_name",
+        "label": "שם פרטי",
+        "kind": "text",
+        "max": 40
+      },
+      {
+        "name": "last_name",
+        "label": "שם משפחה",
+        "kind": "text",
+        "max": 40
+      },
+      {
+        "name": "date_of_birth",
+        "label": "תאריך לידה",
+        "kind": "date"
+      },
+      {
+        "name": "gender",
+        "label": "מין",
+        "kind": "text",
+        "max": 10
+      },
+      {
+        "name": "blood_type",
+        "label": "סוג דם",
+        "kind": "text",
+        "max": 3
+      },
+      {
+        "name": "phone",
+        "label": "טלפון",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "email",
+        "label": "דוא״ל",
+        "kind": "text",
+        "nullable": true,
+        "max": 100
+      },
+      {
+        "name": "city",
+        "label": "עיר",
+        "kind": "text",
+        "max": 40
+      },
+      {
+        "name": "weight_kg",
+        "label": "משקל בק״ג",
+        "kind": "decimal",
+        "nullable": true,
+        "precision": 5,
+        "scale": 2
+      },
+      {
+        "name": "height_cm",
+        "label": "גובה בס״מ",
+        "kind": "decimal",
+        "nullable": true,
+        "precision": 5,
+        "scale": 2
+      }
+    ]
+  },
+  "operating_room": {
+    "label": "חדרי ניתוח",
+    "keys": [
+      "room_id"
+    ],
+    "fields": [
+      {
+        "name": "room_id",
+        "label": "חדר",
+        "kind": "int"
+      },
+      {
+        "name": "room_number",
+        "label": "מספר חדר",
+        "kind": "int"
+      },
+      {
+        "name": "floor",
+        "label": "קומה",
+        "kind": "int"
+      },
+      {
+        "name": "room_type",
+        "label": "סוג חדר",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "is_active",
+        "label": "פעיל",
+        "kind": "bool"
+      }
+    ]
+  },
+  "equipment": {
+    "label": "ציוד",
+    "keys": [
+      "equipment_id"
+    ],
+    "fields": [
+      {
+        "name": "equipment_id",
+        "label": "ציוד",
+        "kind": "int"
+      },
+      {
+        "name": "serial_number",
+        "label": "מספר סידורי",
+        "kind": "text",
+        "max": 40
+      },
+      {
+        "name": "equipment_name",
+        "label": "שם ציוד",
+        "kind": "text",
+        "max": 80
+      },
+      {
+        "name": "category",
+        "label": "קטגוריה",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "manufacturer",
+        "label": "יצרן",
+        "kind": "text",
+        "max": 80
+      },
+      {
+        "name": "purchase_date",
+        "label": "תאריך רכישה",
+        "kind": "date"
+      },
+      {
+        "name": "room_id",
+        "label": "חדר",
+        "kind": "int",
+        "nullable": true,
+        "reference": "operating_room"
+      },
+      {
+        "name": "is_operational",
+        "label": "תקין",
+        "kind": "bool"
+      }
+    ]
+  },
+  "surgery": {
+    "label": "ניתוחים",
+    "keys": [
+      "surgery_id"
+    ],
+    "fields": [
+      {
+        "name": "surgery_id",
+        "label": "ניתוח",
+        "kind": "int"
+      },
+      {
+        "name": "patient_id",
+        "label": "מטופל",
+        "kind": "int",
+        "reference": "patient"
+      },
+      {
+        "name": "room_id",
+        "label": "חדר",
+        "kind": "int",
+        "reference": "operating_room"
+      },
+      {
+        "name": "lead_surgeon_id",
+        "label": "מנתח מוביל",
+        "kind": "int",
+        "reference": "surgeon"
+      },
+      {
+        "name": "procedure_name",
+        "label": "שם הליך",
+        "kind": "text",
+        "max": 120
+      },
+      {
+        "name": "scheduled_date",
+        "label": "תאריך מתוכנן",
+        "kind": "date"
+      },
+      {
+        "name": "actual_date",
+        "label": "תאריך בפועל",
+        "kind": "date",
+        "nullable": true
+      },
+      {
+        "name": "start_time",
+        "label": "שעת התחלה",
+        "kind": "time",
+        "nullable": true
+      },
+      {
+        "name": "end_time",
+        "label": "שעת סיום",
+        "kind": "time",
+        "nullable": true
+      },
+      {
+        "name": "status",
+        "label": "סטטוס",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "priority",
+        "label": "קדימות",
+        "kind": "text",
+        "max": 10
+      },
+      {
+        "name": "notes",
+        "label": "הערות",
+        "kind": "text",
+        "nullable": true,
+        "max": 400
+      }
+    ]
+  },
+  "equipment_service": {
+    "label": "טיפולי ציוד",
+    "keys": [
+      "equipment_id",
+      "service_seq"
+    ],
+    "fields": [
+      {
+        "name": "equipment_id",
+        "label": "ציוד",
+        "kind": "int",
+        "reference": "equipment"
+      },
+      {
+        "name": "service_seq",
+        "label": "מספר טיפול",
+        "kind": "int"
+      },
+      {
+        "name": "service_date",
+        "label": "תאריך טיפול",
+        "kind": "date"
+      },
+      {
+        "name": "service_type",
+        "label": "סוג טיפול",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "cost",
+        "label": "עלות",
+        "kind": "decimal",
+        "precision": 10,
+        "scale": 2
+      },
+      {
+        "name": "technician_name",
+        "label": "שם טכנאי",
+        "kind": "text",
+        "max": 80
+      },
+      {
+        "name": "description",
+        "label": "תיאור",
+        "kind": "text",
+        "nullable": true,
+        "max": 300
+      }
+    ]
+  },
+  "surgery_team": {
+    "label": "צוותי ניתוח",
+    "keys": [
+      "surgery_id",
+      "staff_id"
+    ],
+    "fields": [
+      {
+        "name": "surgery_id",
+        "label": "ניתוח",
+        "kind": "int",
+        "reference": "surgery"
+      },
+      {
+        "name": "staff_id",
+        "label": "איש צוות",
+        "kind": "int",
+        "reference": "medical_staff"
+      },
+      {
+        "name": "role_in_surgery",
+        "label": "תפקיד בניתוח",
+        "kind": "text",
+        "max": 30
+      }
+    ]
+  },
+  "medical_staff": {
+    "label": "צוות רפואי",
+    "keys": [
+      "staff_id"
+    ],
+    "fields": [
+      {
+        "name": "staff_id",
+        "label": "איש צוות",
+        "kind": "int"
+      },
+      {
+        "name": "national_id",
+        "label": "תעודת זהות",
+        "kind": "text",
+        "max": 9
+      },
+      {
+        "name": "first_name",
+        "label": "שם פרטי",
+        "kind": "text",
+        "max": 40
+      },
+      {
+        "name": "last_name",
+        "label": "שם משפחה",
+        "kind": "text",
+        "max": 40
+      },
+      {
+        "name": "hire_date",
+        "label": "תאריך קליטה",
+        "kind": "date"
+      },
+      {
+        "name": "phone",
+        "label": "טלפון",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "email",
+        "label": "דוא״ל",
+        "kind": "text",
+        "max": 100
+      },
+      {
+        "name": "license_number",
+        "label": "מספר רישיון",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "staff_type",
+        "label": "סוג עובד",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "is_active",
+        "label": "פעיל",
+        "kind": "bool"
+      }
+    ]
+  },
+  "surgeon": {
+    "label": "מנתחים",
+    "keys": [
+      "staff_id"
+    ],
+    "fields": [
+      {
+        "name": "staff_id",
+        "label": "איש צוות",
+        "kind": "int",
+        "reference": "medical_staff"
+      },
+      {
+        "name": "specialty",
+        "label": "התמחות",
+        "kind": "text",
+        "max": 60
+      },
+      {
+        "name": "years_experience",
+        "label": "שנות ניסיון",
+        "kind": "int"
+      },
+      {
+        "name": "is_board_certified",
+        "label": "הסמכה מקצועית",
+        "kind": "bool"
+      }
+    ]
+  },
+  "nurse": {
+    "label": "אחיות",
+    "keys": [
+      "staff_id"
+    ],
+    "fields": [
+      {
+        "name": "staff_id",
+        "label": "איש צוות",
+        "kind": "int",
+        "reference": "medical_staff"
+      },
+      {
+        "name": "certification_level",
+        "label": "רמת הסמכה",
+        "kind": "text",
+        "max": 20
+      },
+      {
+        "name": "is_scrub_capable",
+        "label": "הסמכה לחדר ניתוח",
+        "kind": "bool"
+      }
+    ]
+  },
+  "identity": {
+    "label": "קישור זהויות",
+    "keys": [
+      "lab_patient_id"
+    ],
+    "fields": [
+      {
+        "name": "lab_patient_id",
+        "label": "מטופל מעבדה",
+        "kind": "int",
+        "reference": "lab_patient"
+      },
+      {
+        "name": "operating_patient_id",
+        "label": "מטופל חדרי ניתוח",
+        "kind": "int",
+        "reference": "patient"
+      },
+      {
+        "name": "verification_method",
+        "label": "שיטת אימות",
+        "kind": "choice",
+        "choices": [
+          [
+            "exact_name_dob",
+            "שם ותאריך לידה זהים"
+          ],
+          [
+            "manual_verified",
+            "אימות ידני"
+          ]
+        ]
+      },
+      {
+        "name": "verification_note",
+        "label": "הערת אימות",
+        "kind": "text",
+        "nullable": true
+      }
+    ]
+  }
+}

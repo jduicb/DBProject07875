@@ -79,6 +79,7 @@ export async function mutateRecord(pool,table,operation,key,values) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN READ WRITE');
+    if (table === 'patients') await client.query('SELECT pg_advisory_xact_lock(24004)');
     // Identity corrections cannot silently invalidate an existing cross-department link.
     if (table === 'patients' && operation === 'update') {
       const [id] = keyValues(table,key);
