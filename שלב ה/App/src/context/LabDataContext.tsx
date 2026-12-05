@@ -12,6 +12,7 @@ interface LabDataContextType extends LabSnapshot {
   readOnly: boolean;
   health: Health | null;
   reload: () => void;
+  refreshSnapshot: () => Promise<void>;
   addPatient: (patient: Patient) => boolean;
   addOrder: (order: LabOrder, selectedTestIds: string[]) => boolean;
   addTest: (test: LabTest) => boolean;
@@ -68,6 +69,10 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => controller.abort();
   }, [revision]);
 
+  const refreshSnapshot = useCallback(async () => {
+    const data = await loadLabSnapshot();
+    setSnapshot(data);
+  }, []);
   const data = snapshot ?? EMPTY;
   const idx = useMemo(() => {
     const patient = new Map(data.patients.map(p => [p.patient_id, p]));
@@ -86,7 +91,7 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setTimeout(() => dismissToast(id), 4000);
   };
   // All writes deliberately fail closed until the CRUD PR. No local fake writes.
-  const rejectWrite = () => { showToast('גרסת קריאה בלבד — פעולות כתיבה יתווספו בשלב הבא', 'warning'); return false; };
+  const rejectWrite = () => { showToast('פעולות כתיבה זמינות במסך ניהול נתוני מעבדה', 'warning'); return false; };
 
   if (!snapshot) return (
     <div dir="rtl" className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
@@ -102,7 +107,7 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   return <LabDataContext.Provider value={{
-    ...data, readOnly: true, health, reload,
+    ...data, readOnly: true, health, reload, refreshSnapshot,
     addPatient: rejectWrite, addOrder: rejectWrite, addTest: rejectWrite, updateTest: rejectWrite,
     updateOrderStatus: rejectWrite, updateContainsResult: rejectWrite,
     getPatient: id => idx.patient.get(id),

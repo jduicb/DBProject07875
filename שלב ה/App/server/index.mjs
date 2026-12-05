@@ -2,8 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import pg from 'pg';
 import { tables, pageArgs, readPage, readSnapshot } from './queries.mjs';
+import { InputError, readRecord, mutateRecord } from './crud.mjs';
 
-function makePool(prefix, defaults) {
+function makePool(prefix, defaults, writable = false) {
   const port = Number(process.env[prefix + '_PORT'] || defaults.port);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid database port');
   const pool = new pg.Pool({
@@ -15,21 +16,27 @@ function makePool(prefix, defaults) {
     connectionTimeoutMillis: 5000,
     statement_timeout: 30000,
     max: 5,
-    options: '-c default_transaction_read_only=on',
+    options: '-c default_transaction_read_only=' + (writable ? 'off' : 'on'),
   });
   pool.on('error', err => console.error(prefix + ' idle pool error:', err.code || 'unknown'));
   return pool;
 }
 
-const lab = makePool('LAB_DB', { port: 5432, database: 'my_database', user: 'admin' });
+const lab = makePool('LAB_DB', { port: 5432, database: 'my_database', user: 'admin' }, true);
 const operating = makePool('OPERATING_DB', { port: 5433, database: 'operating_rooms', user: 'operating_admin' });
 const app = express();
 app.disable('x-powered-by');
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
-  if (!['GET', 'HEAD'].includes(req.method)) return res.status(405).json({ error: 'Read-only API' });
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    // Local application only; reject cross-origin browser writes and non-JSON requests.
+    const origin = req.get('Origin');
+    if (origin && !['http://127.0.0.1:3000','http://localhost:3000','http://127.0.0.1:4173','http://localhost:4173','http://127.0.0.1:3001'].includes(origin)) return res.status(403).json({error:'Cross-origin write rejected'});
+    if (!req.is('application/json')) return res.status(415).json({error:'JSON required'});
+  }
   next();
 });
+app.use(express.json({limit:'32kb'}));
 const route = handler => (req, res, next) => Promise.resolve(handler(req, res)).catch(next);
 app.get('/api/health', route(async (_req, res) => {
   const [l, o] = await Promise.allSettled([
@@ -46,12 +53,30 @@ app.get('/api/lab/:table', route(async (req, res) => {
   try { page = pageArgs(req.query); } catch { return res.status(400).json({ error: 'Invalid pagination' }); }
   res.json(await readPage(lab, req.params.table, page.limit, page.offset));
 }));
+app.post('/api/lab/:table/record', route(async (req,res) => {
+  res.json(await readRecord(lab,req.params.table,req.body?.key));
+}));
+app.post('/api/lab/:table/create', route(async (req,res) => {
+  res.status(201).json(await mutateRecord(lab,req.params.table,'create',null,req.body?.values));
+}));
+app.put('/api/lab/:table/record', route(async (req,res) => {
+  res.json(await mutateRecord(lab,req.params.table,'update',req.body?.key,req.body?.values));
+}));
+app.delete('/api/lab/:table/record', route(async (req,res) => {
+  res.json(await mutateRecord(lab,req.params.table,'delete',req.body?.key,null));
+}));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API route' }));
 app.use((error, _req, res, _next) => {
+  if (error instanceof InputError) return res.status(error.status).json({error:error.message});
+  if (error.type === 'entity.parse.failed') return res.status(400).json({error:'Invalid JSON'});
+  if (error.type === 'entity.too.large') return res.status(413).json({error:'Request too large'});
+  if (error.code === '23505') return res.status(409).json({error:'Duplicate primary key or unique value'});
+  if (error.code === '23503') return res.status(409).json({error:'Foreign key conflict: verify references or remove dependent records first'});
+  if (['23514','23502','22001','22003','22007','22008','22P02'].includes(error.code)) return res.status(400).json({error:'Value violates a database constraint'});
   console.error('Database request failed:', error.code || 'unknown');
   res.status(503).json({ error: 'Database request failed; verify local connection and restored schema' });
 });
-const server = app.listen(3001, '127.0.0.1', () => console.log('Read-only API: http://127.0.0.1:3001'));
+const server = app.listen(3001, '127.0.0.1', () => console.log('Laboratory API: http://127.0.0.1:3001'));
 async function shutdown() {
   server.close(async () => { await Promise.allSettled([lab.end(), operating.end()]); process.exit(0); });
 }

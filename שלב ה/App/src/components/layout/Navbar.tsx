@@ -54,7 +54,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         )}
 
         <div className="hidden md:block text-xs text-slate-600">
-          <div className="text-emerald-700 font-medium">PostgreSQL — קריאה בלבד</div>
+          <div className="text-emerald-700 font-medium">PostgreSQL — ניהול מעבדה</div>
           <div>חדרי ניתוח: {health ? (health.operating ? 'מחובר' : 'לא זמין') : 'לא אומת'}</div>
         </div>
 
