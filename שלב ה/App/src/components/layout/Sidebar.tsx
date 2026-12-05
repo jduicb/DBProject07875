@@ -1,8 +1,8 @@
 import React from 'react';
-import { Users, ClipboardList, FlaskConical, Microscope, Database, Hospital, Link2, X } from 'lucide-react';
+import { Users, ClipboardList, FlaskConical, Microscope, Database, Hospital, Link2, Home, BarChart3, ShieldCheck, X } from 'lucide-react';
 import { useLabData } from '../../context/LabDataContext';
 
-export type ScreenId = 'patients' | 'orders' | 'catalog' | 'workstation' | 'lab-crud' | 'operating-crud' | 'identity';
+export type ScreenId = 'patients' | 'orders' | 'catalog' | 'workstation' | 'lab-crud' | 'operating-crud' | 'identity' | 'home' | 'reports' | 'review';
 
 interface SidebarProps {
   activeScreen: ScreenId;
@@ -26,6 +26,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const activeTechCount = technicians.filter((t) => t.active).length;
 
   const navItems = [
+    {id:'home' as ScreenId,label:'מסך כניסה',sublabel:'ניווט לכל מסכי המערכת',icon:Home,badge:'',badgeColor:'bg-slate-100 text-slate-700'},
+    {id:'reports' as ScreenId,label:'שאילתות ודוחות',sublabel:'שלב ב׳',icon:BarChart3,badge:'8+6',badgeColor:'bg-slate-100 text-slate-700'},
+    {id:'review' as ScreenId,label:'תוכניות ובקרות',sublabel:'שלב ד׳',icon:ShieldCheck,badge:'4',badgeColor:'bg-slate-100 text-slate-700'},
     { id:'operating-crud' as ScreenId, label:'ניהול חדרי ניתוח', sublabel:'CRUD לתשע הטבלאות', icon:Hospital, badge:'9', badgeColor:'bg-slate-100 text-slate-700' },
     { id:'identity' as ScreenId, label:'אינטגרציית אגפים', sublabel:'קישורי מטופלים מאומתים', icon:Link2, badge:'1', badgeColor:'bg-slate-100 text-slate-700' },
     { id:'lab-crud' as ScreenId, label:'ניהול נתוני מעבדה', sublabel:'CRUD לחמש הטבלאות', icon:Database, badge:'CRUD', badgeColor:'bg-slate-100 text-slate-700' },
