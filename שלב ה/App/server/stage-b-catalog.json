@@ -1,0 +1,123 @@
+{
+  "source": "שלב ב/Queries.sql",
+  "source_commit": "e2dd732257befb7e59ecc6861a7a12a4d90b327e",
+  "selects": [
+    {
+      "id": "Q1",
+      "label": "מטופלים עם לפחות חמש הזמנות",
+      "variants": [
+        "SELECT p.patient_id, p.full_name,\n       COUNT(DISTINCT o.order_id) AS order_count,\n       COUNT(c.test_id) AS test_count\nFROM patient p\nJOIN lab_order o ON o.patient_id = p.patient_id\nLEFT JOIN contains c ON c.order_id = o.order_id\nGROUP BY p.patient_id, p.full_name\nHAVING COUNT(DISTINCT o.order_id) >= 5\nORDER BY order_count DESC, p.patient_id",
+        "SELECT p.patient_id, p.full_name,\n       (SELECT COUNT(*) FROM lab_order o\n        WHERE o.patient_id = p.patient_id) AS order_count,\n       (SELECT COUNT(*) FROM lab_order o\n        JOIN contains c ON c.order_id = o.order_id\n        WHERE o.patient_id = p.patient_id) AS test_count\nFROM patient p\nWHERE (SELECT COUNT(*) FROM lab_order o\n       WHERE o.patient_id = p.patient_id) >= 5\nORDER BY order_count DESC, p.patient_id"
+      ]
+    },
+    {
+      "id": "Q2",
+      "label": "סוגי בדיקות פעילות שמופיעים בהזמנות שהושלמו",
+      "variants": [
+        "SELECT t.test_id, t.test_name, t.category, t.standard_price\nFROM lab_test t\nWHERE t.active = 1\n  AND EXISTS (\n    SELECT 1\n    FROM contains c\n    JOIN lab_order o ON o.order_id = c.order_id\n    WHERE c.test_id = t.test_id\n      AND c.test_status = 'completed'\n      AND o.order_status = 'completed'\n  )\nORDER BY t.test_id",
+        "SELECT DISTINCT t.test_id, t.test_name, t.category, t.standard_price\nFROM lab_test t\nJOIN contains c ON c.test_id = t.test_id\nJOIN lab_order o ON o.order_id = c.order_id\nWHERE t.active = 1\n  AND c.test_status = 'completed'\n  AND o.order_status = 'completed'\nORDER BY t.test_id"
+      ]
+    },
+    {
+      "id": "Q3",
+      "label": "טכנאים עם לפחות עשרים הזמנות ומספר המטופלים השונים שטופלו",
+      "variants": [
+        "SELECT tech.technician_id, tech.full_name, tech.specialty,\n       COUNT(*) AS order_count,\n       COUNT(DISTINCT p.patient_id) AS patient_count\nFROM lab_technician tech\nJOIN lab_order o ON o.technician_id = tech.technician_id\nJOIN patient p ON p.patient_id = o.patient_id\nGROUP BY tech.technician_id, tech.full_name, tech.specialty\nHAVING COUNT(*) >= 20\nORDER BY order_count DESC, tech.technician_id",
+        "SELECT tech.technician_id, tech.full_name, tech.specialty,\n       s.order_count, s.patient_count\nFROM lab_technician tech\nJOIN (\n    SELECT o.technician_id, COUNT(*) AS order_count,\n           COUNT(DISTINCT p.patient_id) AS patient_count\n    FROM lab_order o\n    JOIN patient p ON p.patient_id = o.patient_id\n    GROUP BY o.technician_id\n    HAVING COUNT(*) >= 20\n) s ON s.technician_id = tech.technician_id\nORDER BY s.order_count DESC, tech.technician_id"
+      ]
+    },
+    {
+      "id": "Q4",
+      "label": "הזמנות שמחירן הכולל גדול מהממוצע של מחירי ההזמנות",
+      "variants": [
+        "WITH order_totals AS (\n    SELECT o.order_id, o.ordered_at, p.full_name AS patient_name,\n           SUM(COALESCE(t.standard_price, 0)) AS total_price\n    FROM lab_order o\n    JOIN patient p ON p.patient_id = o.patient_id\n    JOIN contains c ON c.order_id = o.order_id\n    JOIN lab_test t ON t.test_id = c.test_id\n    GROUP BY o.order_id, o.ordered_at, p.full_name\n)\nSELECT order_id, ordered_at, patient_name,\n       ROUND(total_price, 2) AS total_price\nFROM order_totals\nWHERE total_price > (SELECT AVG(total_price) FROM order_totals)\nORDER BY total_price DESC, order_id",
+        "SELECT order_id, ordered_at, patient_name,\n       ROUND(total_price, 2) AS total_price\nFROM (\n    SELECT totals.*, AVG(total_price) OVER () AS avg_order_price\n    FROM (\n        SELECT o.order_id, o.ordered_at, p.full_name AS patient_name,\n               SUM(COALESCE(t.standard_price, 0)) AS total_price\n        FROM lab_order o\n        JOIN patient p ON p.patient_id = o.patient_id\n        JOIN contains c ON c.order_id = o.order_id\n        JOIN lab_test t ON t.test_id = c.test_id\n        GROUP BY o.order_id, o.ordered_at, p.full_name\n    ) totals\n) scored\nWHERE total_price > avg_order_price\nORDER BY total_price DESC, order_id"
+      ]
+    },
+    {
+      "id": "Q5",
+      "label": "התפלגות הזמנות ובדיקות לפי שנה, חודש וסטטוס",
+      "variants": [
+        "SELECT EXTRACT(YEAR FROM o.ordered_at)::int AS order_year,\n       EXTRACT(MONTH FROM o.ordered_at)::int AS order_month,\n       o.order_status,\n       COUNT(DISTINCT o.order_id) AS order_count,\n       COUNT(c.test_id) AS test_count\nFROM lab_order o\nJOIN patient p ON p.patient_id = o.patient_id\nJOIN contains c ON c.order_id = o.order_id\nWHERE p.insurance_provider IS NOT NULL\nGROUP BY EXTRACT(YEAR FROM o.ordered_at),\n         EXTRACT(MONTH FROM o.ordered_at), o.order_status\nORDER BY order_year DESC, order_month DESC, order_status"
+      ]
+    },
+    {
+      "id": "Q6",
+      "label": "פירוט הזמנות בימים 1–7 בכל חודש, כולל מטופל, טכנאי, כמות בדיקות ומחיר",
+      "variants": [
+        "SELECT o.order_id, o.ordered_at,\n       p.full_name AS patient_name,\n       tech.full_name AS technician_name,\n       COUNT(c.test_id) AS test_count,\n       ROUND(SUM(COALESCE(t.standard_price, 0)), 2) AS total_price\nFROM lab_order o\nJOIN patient p ON p.patient_id = o.patient_id\nJOIN lab_technician tech ON tech.technician_id = o.technician_id\nJOIN contains c ON c.order_id = o.order_id\nJOIN lab_test t ON t.test_id = c.test_id\nWHERE EXTRACT(DAY FROM o.ordered_at) BETWEEN 1 AND 7\nGROUP BY o.order_id, o.ordered_at, p.full_name, tech.full_name\nORDER BY o.ordered_at DESC, o.order_id"
+      ]
+    },
+    {
+      "id": "Q7",
+      "label": "בדיקות נפוצות לפי מחלקה וכמות הבדיקות שהושלמו",
+      "variants": [
+        "SELECT COALESCE(o.requested_department, 'Unknown') AS department,\n       t.test_name, t.category,\n       COUNT(*) AS requested_count,\n       COUNT(*) FILTER (WHERE c.test_status = 'completed') AS completed_count\nFROM lab_order o\nJOIN contains c ON c.order_id = o.order_id\nJOIN lab_test t ON t.test_id = c.test_id\nWHERE o.order_status IN ('completed', 'in_progress')\nGROUP BY COALESCE(o.requested_department, 'Unknown'),\n         t.test_id, t.test_name, t.category\nORDER BY requested_count DESC, department, t.test_name"
+      ]
+    },
+    {
+      "id": "Q8",
+      "label": "אחוז השלמת בדיקות לכל טכנאי",
+      "variants": [
+        "SELECT tech.technician_id, tech.full_name, tech.specialty,\n       COUNT(c.test_id) AS total_tests,\n       COUNT(c.test_id) FILTER (WHERE c.test_status = 'completed') AS completed_tests,\n       COALESCE(ROUND(\n           100.0 * COUNT(c.test_id) FILTER (WHERE c.test_status = 'completed')\n           / NULLIF(COUNT(c.test_id), 0), 2), 0) AS completion_pct\nFROM lab_technician tech\nLEFT JOIN lab_order o ON o.technician_id = tech.technician_id\nLEFT JOIN contains c ON c.order_id = o.order_id\nGROUP BY tech.technician_id, tech.full_name, tech.specialty\nORDER BY completion_pct DESC, total_tests DESC, tech.technician_id"
+      ]
+    }
+  ],
+  "dml": [
+    {
+      "id": "U1",
+      "label": "UPDATE: קביעת עדיפות גבוהה להזמנות דוגמה של מטופלי Maccabi",
+      "statements": [
+        "SELECT o.order_id, p.full_name, o.priority\nFROM lab_order o JOIN patient p ON p.patient_id = o.patient_id\nWHERE o.order_id BETWEEN 1 AND 10 AND p.insurance_provider = 'Maccabi'\nORDER BY o.order_id",
+        "UPDATE lab_order o SET priority = 1\nFROM patient p\nWHERE o.patient_id = p.patient_id\n  AND p.insurance_provider = 'Maccabi'\n  AND o.order_id BETWEEN 1 AND 10\n  AND o.priority <> 1\nRETURNING o.order_id, o.priority AS new_priority",
+        "SELECT o.order_id, p.full_name, o.priority\nFROM lab_order o JOIN patient p ON p.patient_id = o.patient_id\nWHERE o.order_id BETWEEN 1 AND 10 AND p.insurance_provider = 'Maccabi'\nORDER BY o.order_id"
+      ]
+    },
+    {
+      "id": "U2",
+      "label": "UPDATE: העלאת מחיר 10% לבדיקות המשויכות להזמנות 1, 4, 7",
+      "statements": [
+        "SELECT test_id, test_name, standard_price\nFROM lab_test WHERE test_id IN\n(SELECT test_id FROM contains WHERE order_id IN (1, 4, 7))\nORDER BY test_id",
+        "UPDATE lab_test t\nSET standard_price = ROUND(t.standard_price * 1.10, 2)\nWHERE t.standard_price IS NOT NULL\n  AND t.test_id IN (\n    SELECT c.test_id FROM contains c\n    JOIN lab_order o ON o.order_id = c.order_id\n    WHERE o.order_id IN (1, 4, 7)\n      AND o.order_status = 'completed'\n  )\nRETURNING t.test_id, t.test_name, t.standard_price AS new_price",
+        "SELECT test_id, test_name, standard_price\nFROM lab_test WHERE test_id IN\n(SELECT test_id FROM contains WHERE order_id IN (1, 4, 7))\nORDER BY test_id"
+      ]
+    },
+    {
+      "id": "U3",
+      "label": "UPDATE: סימון בדיקות בתהליך מתוך הזמנות דוגמה כבוצעו",
+      "statements": [
+        "SELECT order_id, test_id, test_status, result_summary\nFROM contains WHERE order_id IN (2, 5, 8)\nORDER BY order_id, test_id",
+        "UPDATE contains c\nSET test_status = 'completed', result_summary = 'Demo result verified'\nWHERE c.order_id IN (2, 5, 8)\n  AND c.test_status = 'in_progress'\n  AND EXISTS (\n    SELECT 1 FROM lab_order o\n    WHERE o.order_id = c.order_id AND o.order_status = 'in_progress'\n  )\nRETURNING c.order_id, c.test_id, c.test_status AS new_status, c.result_summary",
+        "SELECT order_id, test_id, test_status, result_summary\nFROM contains WHERE order_id IN (2, 5, 8)\nORDER BY order_id, test_id"
+      ]
+    },
+    {
+      "id": "D1",
+      "label": "DELETE: מחיקת בדיקות ממתינות מהזמנה 3",
+      "statements": [
+        "SELECT c.order_id, c.test_id, c.test_status\nFROM contains c WHERE c.order_id = 3 ORDER BY c.test_id",
+        "DELETE FROM contains c\nWHERE c.order_id = 3\n  AND c.test_status = 'pending'\n  AND EXISTS (\n    SELECT 1 FROM lab_order o\n    WHERE o.order_id = c.order_id AND o.order_status = 'pending'\n  )\nRETURNING c.order_id, c.test_id, c.test_status",
+        "SELECT c.order_id, c.test_id, c.test_status\nFROM contains c WHERE c.order_id = 3 ORDER BY c.test_id"
+      ]
+    },
+    {
+      "id": "D2",
+      "label": "DELETE: מחיקת בדיקות ממתינות מהזמנות 6 ו־9",
+      "statements": [
+        "SELECT c.order_id, c.test_id, c.test_status\nFROM contains c WHERE c.order_id IN (6, 9) ORDER BY c.order_id, c.test_id",
+        "DELETE FROM contains c\nUSING lab_order o\nWHERE o.order_id = c.order_id\n  AND o.order_id IN (6, 9)\n  AND o.order_status = 'pending'\n  AND c.test_status = 'pending'\nRETURNING c.order_id, c.test_id, c.test_status",
+        "SELECT c.order_id, c.test_id, c.test_status\nFROM contains c WHERE c.order_id IN (6, 9) ORDER BY c.order_id, c.test_id"
+      ]
+    },
+    {
+      "id": "D3",
+      "label": "DELETE: מחיקת הזמנה ממתינה וישנה ללא בדיקות",
+      "statements": [
+        "INSERT INTO lab_order\n(order_id, ordered_at, priority, order_status, requested_department, patient_id, technician_id)\nVALUES (9000001, TIMESTAMP '2025-01-01 08:00:00', 3, 'pending', 'Demo', 1, 1)",
+        "SELECT o.order_id, o.ordered_at, o.order_status, p.full_name AS patient_name\nFROM lab_order o JOIN patient p ON p.patient_id = o.patient_id\nWHERE o.order_id = 9000001",
+        "DELETE FROM lab_order o\nWHERE o.order_id = 9000001\n  AND o.order_status = 'pending'\n  AND o.ordered_at < DATE '2026-01-01'\n  AND NOT EXISTS (SELECT 1 FROM contains c WHERE c.order_id = o.order_id)\nRETURNING o.order_id, o.ordered_at, o.order_status",
+        "SELECT o.order_id, o.ordered_at, o.order_status\nFROM lab_order o WHERE o.order_id = 9000001"
+      ]
+    }
+  ]
+}

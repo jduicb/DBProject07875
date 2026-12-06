@@ -4,6 +4,7 @@ import pg from 'pg';
 import { tables, pageArgs, readPage, readSnapshot } from './queries.mjs';
 import { InputError, readRecord, mutateRecord } from './crud.mjs';
 import * as op from './operating.mjs';
+import * as reports from './reports.mjs';
 
 function makePool(prefix, defaults, writable = false) {
   const port = Number(process.env[prefix + '_PORT'] || defaults.port);
@@ -82,11 +83,22 @@ app.post('/api/operating/:table/record',route(async(req,res)=>res.json(await op.
 app.post('/api/operating/:table/create',route(async(req,res)=>res.status(201).json(await op.mutate(lab,operating,req.params.table,'create',null,req.body?.values))));
 app.put('/api/operating/:table/record',route(async(req,res)=>res.json(await op.mutate(lab,operating,req.params.table,'update',req.body?.key,req.body?.values))));
 app.delete('/api/operating/:table/record',route(async(req,res)=>res.json(await op.mutate(lab,operating,req.params.table,'delete',req.body?.key,null))));
+app.get('/api/reports/catalog',(_req,res)=>res.json(reports.queryCatalog()));
+app.post('/api/reports/select/:id',route(async(req,res)=>res.json(await reports.selectReport(lab,req.params.id,req.body?.variant??0))));
+app.post('/api/reports/demo/:id',route(async(req,res)=>res.json(await reports.demoReport(lab,req.params.id))));
+app.get('/api/reports/surgery-dates',route(async(_req,res)=>res.json(await reports.surgeryDateBounds(lab))));
+app.post('/api/reports/program/:id',route(async(req,res)=>res.json(await reports.runProgram(lab,req.params.id,req.body))));
+app.get('/api/reports/control/:table',route(async(req,res)=>{
+  let p;try{p=pageArgs(req.query);}catch{throw new InputError('Invalid pagination');}
+  res.json(await reports.controlPage(lab,req.params.table,p.limit,p.offset));
+}));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API route' }));
 app.use((error, _req, res, _next) => {
   if (error instanceof InputError) return res.status(error.status).json({error:error.message});
   if (error.type === 'entity.parse.failed') return res.status(400).json({error:'Invalid JSON'});
   if (error.type === 'entity.too.large') return res.status(413).json({error:'Request too large'});
+  if (error.code === 'P0002') return res.status(404).json({error:'Record not found'});
+  if (error.code === '22023') return res.status(400).json({error:'Invalid program parameters'});
   if (error.code === '23505') return res.status(409).json({error:'Duplicate primary key or unique value'});
   if (error.code === '23503') return res.status(409).json({error:'Foreign key conflict: verify references or remove dependent records first'});
   if (['23514','23502','22001','22003','22007','22008','22P02'].includes(error.code)) return res.status(400).json({error:'Value violates a database constraint'});

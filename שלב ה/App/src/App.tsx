@@ -12,11 +12,13 @@ import { OrdersScreen } from './components/screens/OrdersScreen';
 import { TestCatalogScreen } from './components/screens/TestCatalogScreen';
 import { TechnicianWorkstationScreen } from './components/screens/TechnicianWorkstationScreen';
 import { OperatingCrudScreen } from './components/screens/OperatingCrudScreen';
+import { QueryReportsScreen, ReviewProgramsScreen } from './components/screens/ReportsScreen';
+import { HomeScreen } from './components/screens/HomeScreen';
 import { LaboratoryCrudScreen } from './components/screens/LaboratoryCrudScreen';
 import { ToastContainer } from './components/common/ToastContainer';
 
 const MainApp: React.FC = () => {
-  const [activeScreen, setActiveScreen] = useState<ScreenId>('orders');
+  const [activeScreen, setActiveScreen] = useState<ScreenId>('home');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // Cross-screen transition navigation states
@@ -56,6 +58,9 @@ const MainApp: React.FC = () => {
             נתונים אמיתיים מ-PostgreSQL · יצירה, עדכון ומחיקה במסך ניהול נתוני מעבדה.
             {activeScreen !== 'lab-crud' && <button className="mr-2 underline font-medium" onClick={() => setActiveScreen('lab-crud')}>פתח מסך ניהול</button>}
           </div>
+          {activeScreen === 'home' && <HomeScreen onNavigate={setActiveScreen} />}
+          {activeScreen === 'reports' && <QueryReportsScreen />}
+          {activeScreen === 'review' && <ReviewProgramsScreen />}
           {activeScreen === 'patients' && (
             <PatientsScreen
               onNavigateToOrderWithPatient={handleNavigateToOrderWithPatient}
