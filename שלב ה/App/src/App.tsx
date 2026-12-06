@@ -14,7 +14,7 @@ import { TechnicianWorkstationScreen } from './components/screens/TechnicianWork
 import { OperatingCrudScreen } from './components/screens/OperatingCrudScreen';
 import { QueryReportsScreen, ReviewProgramsScreen } from './components/screens/ReportsScreen';
 import { HomeScreen } from './components/screens/HomeScreen';
-import { LaboratoryCrudScreen } from './components/screens/LaboratoryCrudScreen';
+import { LaboratoryCrudScreen, type LabCrudTarget } from './components/screens/LaboratoryCrudScreen';
 import { ToastContainer } from './components/common/ToastContainer';
 
 const MainApp: React.FC = () => {
@@ -27,6 +27,12 @@ const MainApp: React.FC = () => {
     orderId: string;
     technicianId: number;
   } | null>(null);
+  const [labCrudTarget, setLabCrudTarget] = useState<LabCrudTarget | null>(null);
+
+  const handleNavigateToCrud = (target: LabCrudTarget) => {
+    setLabCrudTarget(target);
+    setActiveScreen('lab-crud');
+  };
 
   const handleNavigateToOrderWithPatient = (patientId: string) => {
     setTargetPatientForOrder(patientId);
@@ -54,9 +60,12 @@ const MainApp: React.FC = () => {
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-          <div role="status" className="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">
-            נתונים אמיתיים מ-PostgreSQL · יצירה, עדכון ומחיקה במסך ניהול נתוני מעבדה.
-            {activeScreen !== 'lab-crud' && <button className="mr-2 underline font-medium" onClick={() => setActiveScreen('lab-crud')}>פתח מסך ניהול</button>}
+          <div role="status" className="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800 flex flex-wrap items-center justify-between gap-2">
+            <span>נתונים אמיתיים מ-PostgreSQL · כל פעולות היצירה, העדכון והמחיקה מחוברות למסד הנתונים.</span>
+            <div className="flex items-center gap-3">
+              {activeScreen !== 'home' && <button className="underline font-medium" onClick={() => setActiveScreen('home')}>מסך כניסה</button>}
+              {activeScreen !== 'lab-crud' && <button className="underline font-medium" onClick={() => setActiveScreen('lab-crud')}>ניהול נתוני מעבדה (CRUD)</button>}
+            </div>
           </div>
           {activeScreen === 'home' && <HomeScreen onNavigate={setActiveScreen} />}
           {activeScreen === 'reports' && <QueryReportsScreen />}
@@ -64,6 +73,7 @@ const MainApp: React.FC = () => {
           {activeScreen === 'patients' && (
             <PatientsScreen
               onNavigateToOrderWithPatient={handleNavigateToOrderWithPatient}
+              onManageInCrud={(patientId) => handleNavigateToCrud({ table: 'patients', key: { patient_id: Number(patientId) } })}
             />
           )}
 
@@ -72,11 +82,21 @@ const MainApp: React.FC = () => {
               initialPatientId={targetPatientForOrder}
               onClearInitialPatient={() => setTargetPatientForOrder(null)}
               onNavigateToWorkstationWithOrder={handleNavigateToWorkstationWithOrder}
+              onManageInCrud={(orderId) => handleNavigateToCrud({ table: 'orders', key: { order_id: Number(orderId) } })}
             />
           )}
 
-          {activeScreen === 'catalog' && <TestCatalogScreen />}
-          {activeScreen === 'lab-crud' && <LaboratoryCrudScreen />}
+          {activeScreen === 'catalog' && (
+            <TestCatalogScreen
+              onManageInCrud={(testId) => handleNavigateToCrud({ table: 'tests', key: { test_id: Number(testId) } })}
+            />
+          )}
+          {activeScreen === 'lab-crud' && (
+            <LaboratoryCrudScreen
+              initialTarget={labCrudTarget}
+              onClearInitialTarget={() => setLabCrudTarget(null)}
+            />
+          )}
           {activeScreen === 'operating-crud' && <OperatingCrudScreen key="operating" />}
           {activeScreen === 'identity' && <OperatingCrudScreen key="identity" identityOnly />}
 
@@ -85,6 +105,7 @@ const MainApp: React.FC = () => {
               initialOrderId={targetOrderForWorkstation?.orderId}
               initialTechnicianId={targetOrderForWorkstation?.technicianId}
               onClearInitialOrder={() => setTargetOrderForWorkstation(null)}
+              onManageInCrud={(table, key) => handleNavigateToCrud({ table, key })}
             />
           )}
         </main>

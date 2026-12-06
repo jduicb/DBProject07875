@@ -36,14 +36,26 @@
       {
         "name": "gender",
         "label": "מין",
-        "kind": "text",
-        "max": 10
+        "kind": "choice",
+        "choices": [
+          ["male", "זכר (male)"],
+          ["female", "נקבה (female)"]
+        ]
       },
       {
         "name": "blood_type",
         "label": "סוג דם",
-        "kind": "text",
-        "max": 3
+        "kind": "choice",
+        "choices": [
+          ["A+", "A+"],
+          ["A-", "A-"],
+          ["B+", "B+"],
+          ["B-", "B-"],
+          ["AB+", "AB+"],
+          ["AB-", "AB-"],
+          ["O+", "O+"],
+          ["O-", "O-"]
+        ]
       },
       {
         "name": "phone",
@@ -106,8 +118,13 @@
       {
         "name": "room_type",
         "label": "סוג חדר",
-        "kind": "text",
-        "max": 20
+        "kind": "choice",
+        "choices": [
+          ["general", "כללי (general)"],
+          ["cardiac", "לב (cardiac)"],
+          ["orthopedic", "אורתופדיה (orthopedic)"],
+          ["neurosurgery", "נוירוכירורגיה (neurosurgery)"]
+        ]
       },
       {
         "name": "is_active",
@@ -142,8 +159,13 @@
       {
         "name": "category",
         "label": "קטגוריה",
-        "kind": "text",
-        "max": 20
+        "kind": "choice",
+        "choices": [
+          ["anesthesia", "הרדמה (anesthesia)"],
+          ["instrument", "כירורגיה (instrument)"],
+          ["monitoring", "ניטור (monitoring)"],
+          ["lighting", "תאורה (lighting)"]
+        ]
       },
       {
         "name": "manufacturer",
@@ -231,14 +253,23 @@
       {
         "name": "status",
         "label": "סטטוס",
-        "kind": "text",
-        "max": 20
+        "kind": "choice",
+        "choices": [
+          ["scheduled", "מתוכנן (scheduled)"],
+          ["in_progress", "במהלך ניתוח (in_progress)"],
+          ["completed", "הושלם (completed)"],
+          ["cancelled", "בוטל (cancelled)"]
+        ]
       },
       {
         "name": "priority",
         "label": "קדימות",
-        "kind": "text",
-        "max": 10
+        "kind": "choice",
+        "choices": [
+          ["elective", "אלקטיבי (elective)"],
+          ["urgent", "דחוף (urgent)"],
+          ["emergency", "חירום (emergency)"]
+        ]
       },
       {
         "name": "notes",
@@ -275,8 +306,12 @@
       {
         "name": "service_type",
         "label": "סוג טיפול",
-        "kind": "text",
-        "max": 20
+        "kind": "choice",
+        "choices": [
+          ["inspection", "בדיקה (inspection)"],
+          ["repair", "תיקון (repair)"],
+          ["calibration", "כיול (calibration)"]
+        ]
       },
       {
         "name": "cost",
@@ -322,8 +357,13 @@
       {
         "name": "role_in_surgery",
         "label": "תפקיד בניתוח",
-        "kind": "text",
-        "max": 30
+        "kind": "choice",
+        "choices": [
+          ["lead_surgeon", "מנתח מוביל (lead_surgeon)"],
+          ["assistant_surgeon", "מנתח מסייע (assistant_surgeon)"],
+          ["scrub_nurse", "אח/ות חדר ניתוח (scrub_nurse)"],
+          ["circulating_nurse", "אח/ות מסתובב/ת (circulating_nurse)"]
+        ]
       }
     ]
   },
@@ -382,8 +422,11 @@
       {
         "name": "staff_type",
         "label": "סוג עובד",
-        "kind": "text",
-        "max": 20
+        "kind": "choice",
+        "choices": [
+          ["surgeon", "מנתח/ת (surgeon)"],
+          ["nurse", "אח/ות (nurse)"]
+        ]
       },
       {
         "name": "is_active",
@@ -437,8 +480,13 @@
       {
         "name": "certification_level",
         "label": "רמת הסמכה",
-        "kind": "text",
-        "max": 20
+        "kind": "choice",
+        "choices": [
+          ["LPN", "LPN"],
+          ["RN", "RN"],
+          ["OR_RN", "OR_RN"],
+          ["CHARGE", "CHARGE"]
+        ]
       },
       {
         "name": "is_scrub_capable",

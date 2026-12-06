@@ -10,7 +10,7 @@ type Result={id?:string;program?:string;label?:string;rows?:Row[];truncated?:boo
 const primary='inline-flex items-center justify-center gap-2 rounded-lg bg-sky-700 text-white px-4 py-2 disabled:opacity-40';
 const neutral='inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 disabled:opacity-40';
 const input='w-full rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100';
-const labels:Record<string,string>={patient_id:'מפתח מטופל',lab_patient_id:'מפתח מטופל מעבדה',surgery_id:'מפתח ניתוח',order_id:'מפתח הזמנה',test_id:'מפתח בדיקה',technician_id:'מפתח טכנאי',full_name:'שם מלא',patient_name:'שם מטופל',laboratory_patient_name:'מטופל מעבדה',operating_patient_name:'מטופל חדר ניתוח',procedure_name:'הליך',technician_name:'טכנאי',test_name:'בדיקה',category:'קטגוריה',order_count:'מספר הזמנות',test_count:'מספר בדיקות',patient_count:'מספר מטופלים',order_year:'שנה',order_month:'חודש',order_status:'סטטוס הזמנה',order_total:'סכום',total_price:'מחיר כולל',standard_price:'מחיר',scheduled_date:'תאריך ניתוח',surgery_status:'סטטוס ניתוח',lab_order_count:'הזמנות מעבדה',completed_lab_orders:'הזמנות שהושלמו',flagged_lab_orders:'הזמנות לבקרה',review_reason:'סיבת בקרה',review_priority:'קדימות בקרה',review_state:'מצב בקרה',reviewed_at:'מועד בקרה',checked_at:'מועד בדיקה',old_state:'מצב קודם',new_state:'מצב חדש',changed_at:'מועד שינוי',changed_by:'משתמש מסד',audit_id:'מפתח Audit'};
+const labels:Record<string,string>={patient_id:'מפתח מטופל',lab_patient_id:'מפתח מטופל מעבדה',surgery_id:'מפתח ניתוח',order_id:'מפתח הזמנה',test_id:'מפתח בדיקה',technician_id:'מפתח טכנאי',full_name:'שם מלא',patient_name:'שם מטופל',laboratory_patient_name:'מטופל מעבדה',operating_patient_name:'מטופל חדר ניתוח',procedure_name:'הליך',technician_name:'טכנאי',test_name:'בדיקה',category:'קטגוריה',order_count:'מספר הזמנות',test_count:'מספר בדיקות',patient_count:'מספר מטופלים',order_year:'שנה',order_month:'חודש',order_status:'סטטוס הזמנה',order_total:'סכום',total_price:'מחיר כולל',standard_price:'מחיר',priority:'קדימות',new_priority:'קדימות חדשה',new_price:'מחיר חדש',new_status:'סטטוס חדש',test_status:'סטטוס בדיקה',result_summary:'סיכום תוצאה',ordered_at:'מועד הזמנה',scheduled_date:'תאריך ניתוח',surgery_status:'סטטוס ניתוח',lab_order_count:'הזמנות מעבדה',completed_lab_orders:'הזמנות שהושלמו',flagged_lab_orders:'הזמנות לבקרה',review_reason:'סיבת בקרה',review_priority:'קדימות בקרה',review_state:'מצב בקרה',reviewed_at:'מועד בקרה',checked_at:'מועד בדיקה',old_state:'מצב קודם',new_state:'מצב חדש',old_reviewed_at:'מועד בקרה קודם',new_reviewed_at:'מועד בקרה חדש',changed_at:'מועד שינוי',changed_by:'משתמש מסד',audit_id:'מפתח Audit',orders:'סה״כ הזמנות',tests:'סה״כ בדיקות',completed_tests:'בדיקות שהושלמו',known_catalog_price_total:'סכום מחירי קטלוג ידועים',tests_without_price:'בדיקות ללא מחיר',orders_needing_review:'הזמנות הדורשות בקרה',identity_link_state:'מצב קישור זהות',surgery_count:'מספר ניתוחים'};
 const statuses:Record<string,string>={pending:'ממתין',in_progress:'בתהליך',completed:'הושלם',cancelled:'בוטל',not_reviewed:'טרם נבדק',needs_review:'דורש בדיקה',consistent:'תקין',identity_unmapped:'זהות לא מקושרת',no_lab_history:'אין היסטוריית מעבדה',open_lab_history:'היסטוריה פתוחה',history_available:'היסטוריה זמינה',verified_link:'קישור מאומת',unmapped:'לא מקושר',orphaned_link:'קישור יתום'};
 function format(v:unknown){
   if(v===null||v===undefined)return '—';
@@ -27,14 +27,23 @@ async function request<T>(path:string,body?:unknown,signal?:AbortSignal):Promise
 }
 const errorText=(e:unknown)=>e instanceof Error?e.message:String(e);
 function ResultTable({title,data}:{title:string;data:Rows}){
+  const {getTest}=useLabData();
   const all=Array.from(new Set(data.rows.flatMap(r=>Object.keys(r))));
   const has=(...keys:string[])=>keys.some(k=>all.includes(k));
   // Keep primary keys when needed for identification, replace visible foreign keys with labels.
   const cols=all.filter(k=>!(k==='lab_patient_id'&&has('laboratory_patient_name'))&&!(k==='patient_id'&&has('full_name','patient_name'))&&!(k==='technician_id'&&has('technician_name','full_name'))&&!(k==='test_id'&&has('test_name')));
+  const renderCell=(k:string,row:Row)=>{
+    const v=row[k];
+    if(k==='test_id'&&!has('test_name')&&v!=null){
+      const t=getTest(String(v));
+      if(t)return `${t.test_name} (#${String(v)})`;
+    }
+    return format(v);
+  };
   return <section className="rounded-xl border bg-white overflow-hidden">
     <header className="p-3 border-b flex flex-wrap justify-between gap-2"><h4 className="font-bold">{title}</h4><span className="text-xs text-slate-600">{data.total!==undefined?'סה״כ '+data.total:'מוצגות '+data.rows.length} {data.rowCount!==undefined?' · הושפעו '+data.rowCount:''}</span></header>
     {data.truncated&&<p className="p-2 text-sm bg-amber-50 text-amber-800">התוצאה מוגבלת ל-500 הרשומות הראשונות.</p>}
-    {!data.rows.length?<p className="p-5 text-slate-500 text-center">אין רשומות בתוצאה.</p>:<div className="overflow-x-auto max-h-[520px]"><table className="w-full text-sm text-right"><thead className="sticky top-0 bg-slate-100"><tr>{cols.map(k=><th className="p-3 whitespace-nowrap" key={k}>{labels[k]??k}</th>)}</tr></thead><tbody>{data.rows.map((row,i)=><tr key={i} className="border-t">{cols.map(k=><td key={k} className="p-3 max-w-72 break-words">{format(row[k])}</td>)}</tr>)}</tbody></table></div>}
+    {!data.rows.length?<p className="p-5 text-slate-500 text-center">אין רשומות בתוצאה.</p>:<div className="overflow-x-auto max-h-[520px]"><table className="w-full text-sm text-right"><thead className="sticky top-0 bg-slate-100"><tr>{cols.map(k=><th className="p-3 whitespace-nowrap" key={k}>{k==='test_id'&&!has('test_name')?'בדיקה':labels[k]??k}</th>)}</tr></thead><tbody>{data.rows.map((row,i)=><tr key={i} className="border-t">{cols.map(k=><td key={k} className="p-3 max-w-72 break-words">{renderCell(k,row)}</td>)}</tr>)}</tbody></table></div>}
   </section>;
 }
 function Output({result}:{result:Result}){

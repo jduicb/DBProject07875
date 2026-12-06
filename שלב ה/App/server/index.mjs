@@ -1,8 +1,12 @@
 import 'dotenv/config';
 import express from 'express';
 import pg from 'pg';
+
+// Keep PostgreSQL DATE (OID 1082) as exact YYYY-MM-DD strings without local-TZ shifting.
+pg.types.setTypeParser(1082, val => val);
 import { tables, pageArgs, readPage, readSnapshot } from './queries.mjs';
-import { InputError, readRecord, mutateRecord } from './crud.mjs';
+import { InputError, readRecord, mutateRecord, createOrderWithTests } from './crud.mjs';
+import { mapDatabaseError } from './errors.mjs';
 import * as op from './operating.mjs';
 import * as reports from './reports.mjs';
 
@@ -55,6 +59,9 @@ app.get('/api/lab/:table', route(async (req, res) => {
   try { page = pageArgs(req.query); } catch { return res.status(400).json({ error: 'Invalid pagination' }); }
   res.json(await readPage(lab, req.params.table, page.limit, page.offset));
 }));
+app.post('/api/lab/orders/create-with-tests', route(async (req, res) => {
+  res.status(201).json(await createOrderWithTests(lab, req.body?.order, req.body?.testIds));
+}));
 app.post('/api/lab/:table/record', route(async (req,res) => {
   res.json(await readRecord(lab,req.params.table,req.body?.key));
 }));
@@ -94,14 +101,8 @@ app.get('/api/reports/control/:table',route(async(req,res)=>{
 }));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API route' }));
 app.use((error, _req, res, _next) => {
-  if (error instanceof InputError) return res.status(error.status).json({error:error.message});
-  if (error.type === 'entity.parse.failed') return res.status(400).json({error:'Invalid JSON'});
-  if (error.type === 'entity.too.large') return res.status(413).json({error:'Request too large'});
-  if (error.code === 'P0002') return res.status(404).json({error:'Record not found'});
-  if (error.code === '22023') return res.status(400).json({error:'Invalid program parameters'});
-  if (error.code === '23505') return res.status(409).json({error:'Duplicate primary key or unique value'});
-  if (error.code === '23503') return res.status(409).json({error:'Foreign key conflict: verify references or remove dependent records first'});
-  if (['23514','23502','22001','22003','22007','22008','22P02'].includes(error.code)) return res.status(400).json({error:'Value violates a database constraint'});
+  const mapped = mapDatabaseError(error);
+  if (mapped) return res.status(mapped.status).json({ error: mapped.error });
   console.error('Database request failed:', error.code || 'unknown');
   res.status(503).json({ error: 'Database request failed; verify local connection and restored schema' });
 });

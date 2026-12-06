@@ -21,10 +21,12 @@ import { Patient, PRIORITY_CONFIG, ORDER_STATUS_CONFIG, TEST_STATUS_CONFIG } fro
 
 interface PatientsScreenProps {
   onNavigateToOrderWithPatient?: (patientId: string) => void;
+  onManageInCrud?: (patientId: string) => void;
 }
 
-export const PatientsScreen: React.FC<PatientsScreenProps> = ({ onNavigateToOrderWithPatient }) => {
+export const PatientsScreen: React.FC<PatientsScreenProps> = ({ onNavigateToOrderWithPatient, onManageInCrud }) => {
   const { patients, addPatient, getPatientOrders, getOrderTests, getTechnician, readOnly } = useLabData();
+  const [submitting, setSubmitting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [insuranceFilter, setInsuranceFilter] = useState<string>('all');
@@ -73,12 +75,13 @@ export const PatientsScreen: React.FC<PatientsScreenProps> = ({ onNavigateToOrde
     }
   };
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError(null);
 
-    if (!formData.patient_id.trim()) {
-      setFormError('חובה להזין מזהה מטופל (Primary Key)');
+    if (!formData.patient_id.trim() || !/^\d+$/.test(formData.patient_id.trim())) {
+      setFormError('חובה להזין מזהה מטופל מספרי (Primary Key)');
       return;
     }
     if (!formData.full_name.trim()) {
@@ -90,23 +93,30 @@ export const PatientsScreen: React.FC<PatientsScreenProps> = ({ onNavigateToOrde
       return;
     }
 
-    const success = addPatient({
-      patient_id: formData.patient_id.trim(),
-      full_name: formData.full_name.trim(),
-      birth_date: formData.birth_date,
-      phone: formData.phone.trim() || undefined,
-      insurance_provider: formData.insurance_provider || undefined,
-    });
-
-    if (success) {
-      setIsAddModalOpen(false);
-      setFormData({
-        patient_id: '',
-        full_name: '',
-        birth_date: '',
-        phone: '',
-        insurance_provider: 'Clalit',
+    setSubmitting(true);
+    try {
+      const success = await addPatient({
+        patient_id: formData.patient_id.trim(),
+        full_name: formData.full_name.trim(),
+        birth_date: formData.birth_date,
+        phone: formData.phone.trim() || undefined,
+        insurance_provider: formData.insurance_provider || undefined,
       });
+
+      if (success) {
+        setIsAddModalOpen(false);
+        setFormData({
+          patient_id: '',
+          full_name: '',
+          birth_date: '',
+          phone: '',
+          insurance_provider: 'Clalit',
+        });
+      } else {
+        setFormError('שמירת המטופל נכשלה במסד הנתונים (בדוק מפתח כפול או אילוצים)');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -466,6 +476,19 @@ export const PatientsScreen: React.FC<PatientsScreenProps> = ({ onNavigateToOrde
                   <FileText className="w-4 h-4 text-teal-600" />
                   היסטוריית הזמנות מעבדה (קשר 1:N מ-PATIENT ל-LAB_ORDER)
                 </h4>
+              <div className="flex items-center gap-2">
+                {onManageInCrud && (
+                  <button
+                    onClick={() => {
+                      const id = selectedPatient.patient_id;
+                      setSelectedPatient(null);
+                      onManageInCrud(id);
+                    }}
+                    className="text-xs font-medium text-sky-700 hover:text-sky-800 bg-sky-50 px-2.5 py-1 rounded-md"
+                  >
+                    עריכה / מחיקה ב-CRUD
+                  </button>
+                )}
                 {!readOnly && onNavigateToOrderWithPatient && (
                   <button
                     onClick={() => {
@@ -478,6 +501,7 @@ export const PatientsScreen: React.FC<PatientsScreenProps> = ({ onNavigateToOrde
                     פתיחת הזמנה חדשה
                   </button>
                 )}
+              </div>
               </div>
 
               {selectedPatientOrders.length === 0 ? (

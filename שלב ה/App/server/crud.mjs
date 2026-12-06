@@ -100,3 +100,40 @@ export async function mutateRecord(pool,table,operation,key,values) {
     throw error;
   } finally { client.release(); }
 }
+
+/**
+ * Create a lab_order and its initial CONTAINS rows atomically in a single transaction.
+ */
+export async function createOrderWithTests(pool, orderValues, testIds) {
+  if (!Array.isArray(testIds) || testIds.length === 0) {
+    throw new InputError('At least one lab test is required');
+  }
+  const uniqueTestIds = [...new Set(testIds.map(id => int(id, 'test_id')))];
+  if (uniqueTestIds.length !== testIds.length) {
+    throw new InputError('Duplicate test_id in order');
+  }
+  const orderCmd = buildMutation('orders', 'create', null, orderValues);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN READ WRITE');
+    const orderRes = await client.query(orderCmd.sql, orderCmd.params);
+    const containsRows = [];
+    for (const testId of uniqueTestIds) {
+      const cCmd = buildMutation('contains', 'create', null, {
+        order_id: orderRes.rows[0].order_id,
+        test_id: testId,
+        test_status: 'pending',
+        result_summary: 'ממתין לביצוע',
+      });
+      const cRes = await client.query(cCmd.sql, cCmd.params);
+      containsRows.push(cRes.rows[0]);
+    }
+    await client.query('COMMIT');
+    return { order: orderRes.rows[0], contains: containsRows };
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch { /* preserve original error */ }
+    throw error;
+  } finally {
+    client.release();
+  }
+}

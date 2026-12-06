@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { command, definitions, pageSql, record, options, page, mutate } from './operating.mjs';
 
-const sample = f => f.kind==='int'?1:f.kind==='bool'?true:f.kind==='decimal'?12.34:f.kind==='date'?'2026-12-05':f.kind==='time'?'12:30:00':f.kind==='choice'?f.choices[0][0]:'sample';
+const sample = f => f.kind==='int'?1:f.kind==='bool'?true:f.kind==='decimal'?12.34:f.kind==='date'?'2026-12-05':f.kind==='time'?'12:30:00':f.kind==='choice'?f.choices[0][0]:'sample'.slice(0, f.max ?? 6);
 test('all nine operating tables plus identity support CRUD and immutable keys',()=>{
   assert.deepEqual(Object.keys(definitions).sort(),['patient','operating_room','equipment','equipment_service','medical_staff','surgeon','nurse','surgery','surgery_team','identity'].sort());
   for(const [table,d] of Object.entries(definitions)){
