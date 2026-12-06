@@ -137,3 +137,15 @@ export async function createOrderWithTests(pool, orderValues, testIds) {
     client.release();
   }
 }
+
+// A status-only change must not overwrite patient, technician, priority or date
+// with an older browser snapshot. One SQL statement is atomic in PostgreSQL.
+export async function updateOrderStatus(pool, id, status) {
+  const params = [orderStatus(status, 'order_status'), int(id, 'order_id')];
+  const result = await pool.query(
+    'UPDATE public.lab_order SET order_status = $1 WHERE order_id = $2 RETURNING ' + columns(specs.orders),
+    params,
+  );
+  if (!result.rows.length) throw new InputError('Record not found', 404);
+  return result.rows[0];
+}

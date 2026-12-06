@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildMutation,keyValues,mutateRecord,readRecord,createOrderWithTests,specs} from './crud.mjs';
+import {buildMutation,keyValues,mutateRecord,readRecord,createOrderWithTests,updateOrderStatus,specs} from './crud.mjs';
 import {mapDatabaseError} from './errors.mjs';
 const patient = {patient_id:21001,full_name:"O'Brien",birth_date:'2000-02-29',phone:null,insurance_provider:null};
 test('create binds values, not SQL',()=> {
@@ -66,4 +66,23 @@ test('mapDatabaseError maps P0001 trigger errors and known constraints to 4xx in
   assert.equal(p2.status,400);assert.equal(p2.error,'Database business rule rejected this operation');
   const chk=mapDatabaseError({code:'23514',constraint:'chk_lab_test_nonnegative_price_b'});
   assert.equal(chk.status,400);assert.match(chk.error,/negative/i);
+});
+
+test('status-only order update changes no unrelated columns and binds the key',async()=>{
+  const calls=[];
+  const pool={query:async(sql,params)=>{calls.push({sql,params});return {rows:[{order_id:12,order_status:'completed',priority:1}]};}};
+  const result=await updateOrderStatus(pool,12,'completed');
+  assert.equal(result.priority,1);
+  assert.equal(calls.length,1);
+  assert.match(calls[0].sql,/^UPDATE public\.lab_order SET order_status = \$1 WHERE order_id = \$2 RETURNING /);
+  assert.deepEqual(calls[0].params,['completed',12]);
+});
+test('status-only order update rejects invalid values and reports missing rows',async()=>{
+  let calls=0;
+  const pool={query:async()=>{calls++;return {rows:[]};}};
+  await assert.rejects(updateOrderStatus(pool,'1 OR 1=1','pending'),e=>e.status===400);
+  await assert.rejects(updateOrderStatus(pool,1,'unknown'),e=>e.status===400);
+  assert.equal(calls,0);
+  await assert.rejects(updateOrderStatus(pool,1,'pending'),e=>e.status===404);
+  assert.equal(calls,1);
 });

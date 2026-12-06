@@ -98,13 +98,19 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const runWrite = useCallback(async (action: () => Promise<void>, successMessage: string): Promise<boolean> => {
     try {
       await action();
-      await refreshSnapshot();
-      showToast(successMessage, 'success');
-      return true;
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'הפעולה נכשלה במסד הנתונים', 'error');
       return false;
     }
+    // The server has committed. A subsequent read failure cannot turn that
+    // successful mutation into a failed write or invite a duplicate retry.
+    try {
+      await refreshSnapshot();
+      showToast(successMessage, 'success');
+    } catch {
+      showToast(successMessage + ' — הרענון נכשל; יש לרענן את הנתונים לפני פעולה נוספת.', 'warning');
+    }
+    return true;
   }, [refreshSnapshot, showToast]);
 
   const addPatient = useCallback((patient: Patient) => runWrite(async () => {
@@ -178,20 +184,11 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, 'פרטי הבדיקה עודכנו במסד הנתונים'), [runWrite]);
 
   const updateOrderStatus = useCallback((order_id: string, newStatus: OrderStatus) => runWrite(async () => {
-    const order = data.orders.find(o => o.order_id === order_id);
-    if (!order) throw new Error('הזמנה לא נמצאה');
-    await apiJson('/api/lab/orders/record', 'PUT', {
-      key: { order_id: Number(order_id) },
-      values: {
-        ordered_at: timestampToDb(order.ordered_at),
-        priority: priorityToDb(order.priority),
-        order_status: newStatus,
-        requested_department: order.requested_department ?? null,
-        patient_id: Number(order.patient_id),
-        technician_id: Number(order.technician_id),
-      },
+    await apiJson('/api/lab/orders/status', 'PATCH', {
+      orderId: Number(order_id),
+      status: newStatus,
     });
-  }, 'סטטוס ההזמנה עודכן במסד הנתונים'), [data.orders, runWrite]);
+  }, 'סטטוס ההזמנה עודכן במסד הנתונים'), [runWrite]);
 
   const updateContainsResult = useCallback((order_id: string, test_id: string, newStatus: TestStatus, resultSummary: string) => runWrite(async () => {
     if (!resultSummary.trim()) throw new Error('חובה להזין סיכום תוצאה');

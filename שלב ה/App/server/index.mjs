@@ -5,7 +5,7 @@ import pg from 'pg';
 // Keep PostgreSQL DATE (OID 1082) as exact YYYY-MM-DD strings without local-TZ shifting.
 pg.types.setTypeParser(1082, val => val);
 import { tables, pageArgs, readPage, readSnapshot } from './queries.mjs';
-import { InputError, readRecord, mutateRecord, createOrderWithTests } from './crud.mjs';
+import { InputError, readRecord, mutateRecord, createOrderWithTests, updateOrderStatus } from './crud.mjs';
 import { mapDatabaseError } from './errors.mjs';
 import * as op from './operating.mjs';
 import * as reports from './reports.mjs';
@@ -61,6 +61,9 @@ app.get('/api/lab/:table', route(async (req, res) => {
 }));
 app.post('/api/lab/orders/create-with-tests', route(async (req, res) => {
   res.status(201).json(await createOrderWithTests(lab, req.body?.order, req.body?.testIds));
+}));
+app.patch('/api/lab/orders/status', route(async (req, res) => {
+  res.json(await updateOrderStatus(lab, req.body?.orderId, req.body?.status));
 }));
 app.post('/api/lab/:table/record', route(async (req,res) => {
   res.json(await readRecord(lab,req.params.table,req.body?.key));
