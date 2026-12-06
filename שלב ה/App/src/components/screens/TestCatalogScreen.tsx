@@ -18,8 +18,13 @@ import {
 import { useLabData } from '../../context/LabDataContext';
 import { LabTest } from '../../types/database';
 
-export const TestCatalogScreen: React.FC = () => {
+interface TestCatalogScreenProps {
+  onManageInCrud?: (testId: string) => void;
+}
+
+export const TestCatalogScreen: React.FC<TestCatalogScreenProps> = ({ onManageInCrud }) => {
   const { tests, addTest, updateTest, getTestOrdersCount, readOnly } = useLabData();
+  const [submitting, setSubmitting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -64,11 +69,15 @@ export const TestCatalogScreen: React.FC = () => {
 
   const handleOpenAddModal = () => {
     setEditingTest(null);
+    const highest = tests.reduce((max, t) => {
+      const n = Number(t.test_id);
+      return Number.isInteger(n) && n > max ? n : max;
+    }, 0);
     setFormData({
-      test_id: `TEST-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+      test_id: String(highest + 1),
       test_name: '',
-      category: 'המטולוגיה',
-      specimen_type: 'סרום דם (מבחנת ג׳ל)',
+      category: 'Hematology',
+      specimen_type: 'Blood',
       standard_price: 120,
       active: true,
     });
@@ -83,12 +92,13 @@ export const TestCatalogScreen: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError(null);
 
-    if (!formData.test_id?.trim()) {
-      setFormError('חובה להזין קוד בדיקה ייחודי (test_id PK)');
+    if (!formData.test_id?.trim() || !/^\d+$/.test(formData.test_id.trim())) {
+      setFormError('חובה להזין קוד בדיקה מספרי (test_id PK)');
       return;
     }
     if (!formData.test_name?.trim()) {
@@ -105,7 +115,7 @@ export const TestCatalogScreen: React.FC = () => {
     }
 
     const testPayload: LabTest = {
-      test_id: formData.test_id.trim().toUpperCase(),
+      test_id: formData.test_id.trim(),
       test_name: formData.test_name.trim(),
       category: formData.category.trim(),
       specimen_type: formData.specimen_type.trim(),
@@ -113,12 +123,16 @@ export const TestCatalogScreen: React.FC = () => {
       active: formData.active ?? true,
     };
 
-    if (editingTest) {
-      updateTest(testPayload);
-      setIsModalOpen(false);
-    } else {
-      const ok = addTest(testPayload);
-      if (ok) setIsModalOpen(false);
+    setSubmitting(true);
+    try {
+      const ok = editingTest ? await updateTest(testPayload) : await addTest(testPayload);
+      if (ok) {
+        setIsModalOpen(false);
+      } else {
+        setFormError('שמירת הבדיקה נכשלה במסד הנתונים (בדוק מפתח כפול או אילוצים)');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -303,14 +317,25 @@ export const TestCatalogScreen: React.FC = () => {
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-center">
-                        <button
-                          disabled={readOnly}
-                          onClick={() => handleOpenEditModal(test)}
-                          className="px-2.5 py-1 text-xs font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-md transition-colors inline-flex items-center gap-1"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                          <span>עריכת פרטים</span>
-                        </button>
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            disabled={readOnly}
+                            onClick={() => handleOpenEditModal(test)}
+                            className="px-2.5 py-1 text-xs font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-md transition-colors inline-flex items-center gap-1"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>עריכת פרטים</span>
+                          </button>
+                          {onManageInCrud && (
+                            <button
+                              onClick={() => onManageInCrud(test.test_id)}
+                              className="px-2 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors"
+                              title="טעינה ב-CRUD למחיקה או עריכה"
+                            >
+                              CRUD
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

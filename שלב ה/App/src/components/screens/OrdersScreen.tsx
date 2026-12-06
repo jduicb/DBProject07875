@@ -31,12 +31,14 @@ interface OrdersScreenProps {
   initialPatientId?: string | null;
   onClearInitialPatient?: () => void;
   onNavigateToWorkstationWithOrder?: (orderId: string, technicianId: number) => void;
+  onManageInCrud?: (orderId: string) => void;
 }
 
 export const OrdersScreen: React.FC<OrdersScreenProps> = ({
   initialPatientId,
   onClearInitialPatient,
   onNavigateToWorkstationWithOrder,
+  onManageInCrud,
 }) => {
   const {
     orders,
@@ -64,20 +66,18 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
   const [priority, setPriority] = useState<OrderPriority>('routine');
   const [department, setDepartment] = useState('מלר״ד (מיון)');
   const [selectedTestIds, setSelectedTestIds] = useState<string[]>([]);
+  const [patientPickerQuery, setPatientPickerQuery] = useState('');
+  const [testPickerQuery, setTestPickerQuery] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Generate next order ID
+  // Generate next numeric order ID compatible with PostgreSQL INT PK
   const generateNextOrderId = () => {
     const highestNum = orders.reduce((max, o) => {
-      const match = o.order_id.match(/ORD-2026-(\d+)/);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        return num > max ? num : max;
-      }
-      return max;
+      const n = Number(o.order_id);
+      return Number.isInteger(n) && n > max ? n : max;
     }, 0);
-    const nextNum = (highestNum + 1).toString().padStart(3, '0');
-    return `ORD-2026-${nextNum}`;
+    return String(highestNum + 1);
   };
 
   // Open modal if initialPatientId passed
@@ -85,6 +85,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
     if (initialPatientId && !readOnly) {
       setSelectedPatientId(initialPatientId);
       setNewOrderId(generateNextOrderId());
+      const activeTech = technicians.find((t) => t.active);
+      setSelectedTechId(activeTech?.technician_id ?? technicians[0]?.technician_id ?? '');
+      setSelectedTestIds(tests[0] ? [tests[0].test_id] : []);
       setIsCreateModalOpen(true);
       if (onClearInitialPatient) onClearInitialPatient();
     }
@@ -94,10 +97,13 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
     setNewOrderId(generateNextOrderId());
     setSelectedPatientId(patients[0]?.patient_id || '');
     const activeTech = technicians.find((t) => t.active);
-    setSelectedTechId(activeTech?.technician_id ?? technicians[0]?.technician_id ?? 101);
+    setSelectedTechId(activeTech?.technician_id ?? technicians[0]?.technician_id ?? '');
     setPriority('routine');
     setDepartment('מלר״ד (מיון)');
-    setSelectedTestIds(['TEST-CBC']);
+    const firstActiveTest = tests.find((t) => t.active) ?? tests[0];
+    setSelectedTestIds(firstActiveTest ? [firstActiveTest.test_id] : []);
+    setPatientPickerQuery('');
+    setTestPickerQuery('');
     setFormError(null);
     setIsCreateModalOpen(true);
   };
@@ -108,12 +114,13 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
     );
   };
 
-  const handleCreateOrderSubmit = (e: React.FormEvent) => {
+  const handleCreateOrderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError(null);
 
-    if (!newOrderId.trim()) {
-      setFormError('חובה לציין מזהה הזמנה (order_id)');
+    if (!newOrderId.trim() || !/^\d+$/.test(newOrderId.trim())) {
+      setFormError('חובה לציין מזהה הזמנה מספרי (order_id PK)');
       return;
     }
     if (!selectedPatientId) {
@@ -130,7 +137,6 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
     }
 
     const now = new Date();
-    // format as ISO string
     const dateStr = now.toISOString();
 
     const newOrder: LabOrder = {
@@ -143,11 +149,17 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
       technician_id: Number(selectedTechId),
     };
 
-    const success = addOrder(newOrder, selectedTestIds);
-    if (success) {
-      setIsCreateModalOpen(false);
-      // Auto open details of created order
-      setSelectedOrder(newOrder);
+    setSubmitting(true);
+    try {
+      const success = await addOrder(newOrder, selectedTestIds);
+      if (success) {
+        setIsCreateModalOpen(false);
+        setSelectedOrder(newOrder);
+      } else {
+        setFormError('יצירת ההזמנה נכשלה במסד הנתונים (בדוק מפתח כפול או אילוצים)');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -453,6 +465,13 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     מטופל <span className="text-rose-500">* (patient_id FK)</span>
                   </label>
+                  <input
+                    type="text"
+                    value={patientPickerQuery}
+                    onChange={(e) => setPatientPickerQuery(e.target.value)}
+                    placeholder="סינון מטופל לפי שם או מזהה..."
+                    className="w-full px-3 py-1.5 mb-1.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
                   <select
                     value={selectedPatientId}
                     onChange={(e) => setSelectedPatientId(e.target.value)}
@@ -460,11 +479,17 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     required
                   >
                     <option value="">-- בחר מטופל --</option>
-                    {patients.map((p) => (
-                      <option key={p.patient_id} value={p.patient_id}>
-                        {p.full_name} (מזהה מטופל: {p.patient_id}) - {p.insurance_provider || 'כללי'}
-                      </option>
-                    ))}
+                    {patients
+                      .filter((p) => {
+                        const q = patientPickerQuery.trim().toLowerCase();
+                        return !q || p.full_name.toLowerCase().includes(q) || p.patient_id.includes(q);
+                      })
+                      .slice(0, 100)
+                      .map((p) => (
+                        <option key={p.patient_id} value={p.patient_id}>
+                          {p.full_name} (מזהה מטופל: {p.patient_id}) - {p.insurance_provider || 'כללי'}
+                        </option>
+                      ))}
                   </select>
                 </div>
 
@@ -542,8 +567,22 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                   </span>
                 </div>
 
+                <input
+                  type="text"
+                  value={testPickerQuery}
+                  onChange={(e) => setTestPickerQuery(e.target.value)}
+                  placeholder="חיפוש בדיקה לפי שם, קוד או קטגוריה..."
+                  className="w-full px-3 py-1.5 mb-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+
                 <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 p-1 bg-slate-50">
-                  {tests.map((test) => {
+                  {tests
+                    .filter((t) => {
+                      const q = testPickerQuery.trim().toLowerCase();
+                      return !q || t.test_name.toLowerCase().includes(q) || t.test_id.includes(q) || t.category.toLowerCase().includes(q);
+                    })
+                    .slice(0, 100)
+                    .map((test) => {
                     const isSelected = selectedTestIds.includes(test.test_id);
                     return (
                       <div
@@ -698,11 +737,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       <select
                         disabled={readOnly}
                         value={selectedOrder.order_status}
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           if (readOnly) return;
                           const newStat = e.target.value as OrderStatus;
-                          updateOrderStatus(selectedOrder.order_id, newStat);
-                          setSelectedOrder({ ...selectedOrder, order_status: newStat });
+                          const ok = await updateOrderStatus(selectedOrder.order_id, newStat);
+                          if (ok) setSelectedOrder({ ...selectedOrder, order_status: newStat });
                         }}
                         className="text-xs font-medium border border-slate-300 rounded px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-sky-500"
                       >
@@ -778,24 +817,36 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-              {onNavigateToWorkstationWithOrder ? (
-                <button
-                  onClick={() => {
-                    onNavigateToWorkstationWithOrder(
-                      selectedOrder.order_id,
-                      selectedOrder.technician_id
-                    );
-                    setSelectedOrder(null);
-                  }}
-                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
-                >
-                  <span>עבור לפרטי הבדיקות במסך עובדי המעבדה</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <div />
-              )}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {onNavigateToWorkstationWithOrder && (
+                  <button
+                    onClick={() => {
+                      onNavigateToWorkstationWithOrder(
+                        selectedOrder.order_id,
+                        selectedOrder.technician_id
+                      );
+                      setSelectedOrder(null);
+                    }}
+                    className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
+                  >
+                    <span>עבור לפרטי הבדיקות במסך עובדי המעבדה</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                )}
+                {onManageInCrud && (
+                  <button
+                    onClick={() => {
+                      const id = selectedOrder.order_id;
+                      setSelectedOrder(null);
+                      onManageInCrud(id);
+                    }}
+                    className="px-3 py-2 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-lg text-sm font-medium transition-colors"
+                  >
+                    עריכה / מחיקה ב-CRUD
+                  </button>
+                )}
+              </div>
               <button
                 onClick={() => setSelectedOrder(null)}
                 className="px-4 py-2 bg-slate-800 text-white rounded-lg text-sm font-medium hover:bg-slate-900 transition-colors"

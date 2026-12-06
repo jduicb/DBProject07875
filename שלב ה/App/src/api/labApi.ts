@@ -37,6 +37,31 @@ export function normalizeSnapshot(raw: DbSnapshot): LabSnapshot {
   };
 }
 
+export function priorityToDb(value: OrderPriority): number {
+  if (value === 'stat') return 1;
+  if (value === 'urgent') return 2;
+  if (value === 'routine') return 3;
+  throw new Error('Unsupported priority: ' + value);
+}
+export function testStatusToDb(value: TestStatus): 'pending' | 'in_progress' | 'completed' | 'cancelled' {
+  return value === 'processing' ? 'in_progress' : value;
+}
+export function timestampToDb(isoOrLocal: string): string {
+  const d = new Date(isoOrLocal);
+  if (!Number.isFinite(d.getTime())) return isoOrLocal.replace(' ', 'T').slice(0, 19);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+export async function apiJson<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    cache: 'no-store',
+    ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error || 'HTTP ' + response.status);
+  return payload as T;
+}
 export async function loadLabSnapshot(signal?: AbortSignal): Promise<LabSnapshot> {
   const response = await fetch('/api/lab/snapshot', { signal, cache: 'no-store' });
   if (!response.ok) throw new Error('לא ניתן לקרוא את מסד המעבדה (HTTP ' + response.status + ')');

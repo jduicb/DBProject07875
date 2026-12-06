@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildMutation,keyValues,mutateRecord,readRecord,specs} from './crud.mjs';
+import {buildMutation,keyValues,mutateRecord,readRecord,createOrderWithTests,updateOrderStatus,specs} from './crud.mjs';
+import {mapDatabaseError} from './errors.mjs';
 const patient = {patient_id:21001,full_name:"O'Brien",birth_date:'2000-02-29',phone:null,insurance_provider:null};
 test('create binds values, not SQL',()=> {
   const q=buildMutation('patients','create',null,patient);
@@ -46,4 +47,42 @@ test('mutation commits on success; missing row or failed SQL roll back',async()=
 });
 test('read record returns 404 when missing',async()=>{
   await assert.rejects(readRecord({query:async()=>({rows:[]})},'patients',{patient_id:1}),e=>e.status===404);
+});
+test('createOrderWithTests commits order and contains rows or rolls back on failure',async()=>{
+  const calls=[];let released=false;
+  const okClient={query:async(sql)=>{calls.push(sql);if(sql.startsWith('INSERT INTO public.lab_order'))return {rows:[{order_id:999}]};if(sql.startsWith('INSERT INTO public.contains'))return {rows:[{order_id:999,test_id:1}]};return {rows:[]};},release:()=>{released=true;}};
+  const res=await createOrderWithTests({connect:async()=>okClient},{order_id:999,ordered_at:'2026-12-01T10:00:00',priority:2,order_status:'pending',requested_department:null,patient_id:1,technician_id:1},[1,2]);
+  assert.equal(res.order.order_id,999);assert.equal(res.contains.length,2);assert.equal(calls.at(-1),'COMMIT');assert.ok(released);
+
+  const failCalls=[];let failReleased=false;
+  const failClient={query:async(sql)=>{failCalls.push(sql);if(sql.startsWith('INSERT INTO public.contains'))throw new Error('FK');if(sql.startsWith('INSERT INTO public.lab_order'))return {rows:[{order_id:999}]};return {rows:[]};},release:()=>{failReleased=true;}};
+  await assert.rejects(createOrderWithTests({connect:async()=>failClient},{order_id:999,ordered_at:'2026-12-01T10:00:00',priority:2,order_status:'pending',requested_department:null,patient_id:1,technician_id:1},[99999]),/FK/);
+  assert.equal(failCalls.at(-1),'ROLLBACK');assert.ok(failReleased);
+});
+test('mapDatabaseError maps P0001 trigger errors and known constraints to 4xx instead of 503',()=>{
+  const p1=mapDatabaseError({code:'P0001',message:'staff_type cannot be changed'});
+  assert.deepEqual(p1,{status:400,error:'staff_type cannot be changed'});
+  const p2=mapDatabaseError({code:'P0001',message:'internal sql details leaked'});
+  assert.equal(p2.status,400);assert.equal(p2.error,'Database business rule rejected this operation');
+  const chk=mapDatabaseError({code:'23514',constraint:'chk_lab_test_nonnegative_price_b'});
+  assert.equal(chk.status,400);assert.match(chk.error,/negative/i);
+});
+
+test('status-only order update changes no unrelated columns and binds the key',async()=>{
+  const calls=[];
+  const pool={query:async(sql,params)=>{calls.push({sql,params});return {rows:[{order_id:12,order_status:'completed',priority:1}]};}};
+  const result=await updateOrderStatus(pool,12,'completed');
+  assert.equal(result.priority,1);
+  assert.equal(calls.length,1);
+  assert.match(calls[0].sql,/^UPDATE public\.lab_order SET order_status = \$1 WHERE order_id = \$2 RETURNING /);
+  assert.deepEqual(calls[0].params,['completed',12]);
+});
+test('status-only order update rejects invalid values and reports missing rows',async()=>{
+  let calls=0;
+  const pool={query:async()=>{calls++;return {rows:[]};}};
+  await assert.rejects(updateOrderStatus(pool,'1 OR 1=1','pending'),e=>e.status===400);
+  await assert.rejects(updateOrderStatus(pool,1,'unknown'),e=>e.status===400);
+  assert.equal(calls,0);
+  await assert.rejects(updateOrderStatus(pool,1,'pending'),e=>e.status===404);
+  assert.equal(calls,1);
 });

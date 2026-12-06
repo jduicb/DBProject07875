@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import type { Patient, LabTechnician, LabTest, LabOrder, Contains, OrderTestDetail, OrderStatus, TestStatus } from '../types/database';
-import { loadLabSnapshot, loadHealth, type LabSnapshot, type Health } from '../api/labApi';
+import { apiJson, loadLabSnapshot, loadHealth, priorityToDb, testStatusToDb, timestampToDb, type LabSnapshot, type Health } from '../api/labApi';
 
 export interface ToastMessage {
   id: string;
@@ -13,12 +13,12 @@ interface LabDataContextType extends LabSnapshot {
   health: Health | null;
   reload: () => void;
   refreshSnapshot: () => Promise<void>;
-  addPatient: (patient: Patient) => boolean;
-  addOrder: (order: LabOrder, selectedTestIds: string[]) => boolean;
-  addTest: (test: LabTest) => boolean;
-  updateTest: (test: LabTest) => boolean;
-  updateOrderStatus: (order_id: string, newStatus: OrderStatus) => void;
-  updateContainsResult: (order_id: string, test_id: string, newStatus: TestStatus, resultSummary: string) => void;
+  addPatient: (patient: Patient) => Promise<boolean>;
+  addOrder: (order: LabOrder, selectedTestIds: string[]) => Promise<boolean>;
+  addTest: (test: LabTest) => Promise<boolean>;
+  updateTest: (test: LabTest) => Promise<boolean>;
+  updateOrderStatus: (order_id: string, newStatus: OrderStatus) => Promise<boolean>;
+  updateContainsResult: (order_id: string, test_id: string, newStatus: TestStatus, resultSummary: string) => Promise<boolean>;
   getPatient: (patient_id: string) => Patient | undefined;
   getTechnician: (technician_id: number | string) => LabTechnician | undefined;
   getTest: (test_id: string) => LabTest | undefined;
@@ -52,10 +52,12 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [revision, setRevision] = useState(0);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isSchemaModalOpen, setIsSchemaModalOpen] = useState(false);
+
   const reload = useCallback(() => {
     setSnapshot(null); setError(null); setHealth(null);
     setRevision(v => v + 1);
   }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     loadLabSnapshot(controller.signal).then(data => {
@@ -73,6 +75,7 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const data = await loadLabSnapshot();
     setSnapshot(data);
   }, []);
+
   const data = snapshot ?? EMPTY;
   const idx = useMemo(() => {
     const patient = new Map(data.patients.map(p => [p.patient_id, p]));
@@ -84,14 +87,119 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const containsByTest = groupBy(data.contains, c => c.test_id);
     return { patient, technician, test, ordersByPatient, ordersByTech, containsByOrder, containsByTest };
   }, [data]);
+
   const dismissToast = (id: string) => setToasts(prev => prev.filter(t => t.id !== id));
-  const showToast = (message: string, type: ToastMessage['type'] = 'success') => {
+  const showToast = useCallback((message: string, type: ToastMessage['type'] = 'success') => {
     const id = crypto.randomUUID();
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => dismissToast(id), 4000);
-  };
-  // All writes deliberately fail closed until the CRUD PR. No local fake writes.
-  const rejectWrite = () => { showToast('פעולות כתיבה זמינות במסך ניהול נתוני מעבדה', 'warning'); return false; };
+  }, []);
+
+  const runWrite = useCallback(async (action: () => Promise<void>, successMessage: string): Promise<boolean> => {
+    try {
+      await action();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'הפעולה נכשלה במסד הנתונים', 'error');
+      return false;
+    }
+    // The server has committed. A subsequent read failure cannot turn that
+    // successful mutation into a failed write or invite a duplicate retry.
+    try {
+      await refreshSnapshot();
+      showToast(successMessage, 'success');
+    } catch {
+      showToast(successMessage + ' — הרענון נכשל; יש לרענן את הנתונים לפני פעולה נוספת.', 'warning');
+    }
+    return true;
+  }, [refreshSnapshot, showToast]);
+
+  const addPatient = useCallback((patient: Patient) => runWrite(async () => {
+    const id = Number(patient.patient_id);
+    if (!Number.isInteger(id)) throw new Error('מזהה מטופל חייב להיות מספר שלם');
+    await apiJson('/api/lab/patients/create', 'POST', {
+      values: {
+        patient_id: id,
+        full_name: patient.full_name,
+        birth_date: patient.birth_date,
+        phone: patient.phone?.trim() || null,
+        insurance_provider: patient.insurance_provider?.trim() || null,
+      },
+    });
+  }, 'המטופל נוסף בהצלחה למסד הנתונים'), [runWrite]);
+
+  const addOrder = useCallback((order: LabOrder, selectedTestIds: string[]) => runWrite(async () => {
+    const orderId = Number(order.order_id);
+    const patientId = Number(order.patient_id);
+    const techId = Number(order.technician_id);
+    if (!Number.isInteger(orderId) || !Number.isInteger(patientId) || !Number.isInteger(techId)) {
+      throw new Error('מזהי הזמנה, מטופל וטכנאי חייבים להיות מספרים שלמים');
+    }
+    const testIds = selectedTestIds.map(id => {
+      const n = Number(id);
+      if (!Number.isInteger(n)) throw new Error('מזהה בדיקה חייב להיות מספר שלם');
+      return n;
+    });
+    await apiJson('/api/lab/orders/create-with-tests', 'POST', {
+      order: {
+        order_id: orderId,
+        ordered_at: timestampToDb(order.ordered_at),
+        priority: priorityToDb(order.priority),
+        order_status: order.order_status,
+        requested_department: order.requested_department?.trim() || null,
+        patient_id: patientId,
+        technician_id: techId,
+      },
+      testIds,
+    });
+  }, 'ההזמנה והבדיקות נשמרו בטרנזקציה במסד הנתונים'), [runWrite]);
+
+  const addTest = useCallback((test: LabTest) => runWrite(async () => {
+    const id = Number(test.test_id);
+    if (!Number.isInteger(id)) throw new Error('מזהה בדיקה חייב להיות מספר שלם');
+    await apiJson('/api/lab/tests/create', 'POST', {
+      values: {
+        test_id: id,
+        test_name: test.test_name,
+        category: test.category,
+        specimen_type: test.specimen_type,
+        standard_price: test.standard_price ?? null,
+        active: test.active ? 1 : 0,
+      },
+    });
+  }, 'הבדיקה נוספה לקטלוג במסד הנתונים'), [runWrite]);
+
+  const updateTest = useCallback((test: LabTest) => runWrite(async () => {
+    const id = Number(test.test_id);
+    if (!Number.isInteger(id)) throw new Error('מזהה בדיקה חייב להיות מספר שלם');
+    await apiJson('/api/lab/tests/record', 'PUT', {
+      key: { test_id: id },
+      values: {
+        test_name: test.test_name,
+        category: test.category,
+        specimen_type: test.specimen_type,
+        standard_price: test.standard_price ?? null,
+        active: test.active ? 1 : 0,
+      },
+    });
+  }, 'פרטי הבדיקה עודכנו במסד הנתונים'), [runWrite]);
+
+  const updateOrderStatus = useCallback((order_id: string, newStatus: OrderStatus) => runWrite(async () => {
+    await apiJson('/api/lab/orders/status', 'PATCH', {
+      orderId: Number(order_id),
+      status: newStatus,
+    });
+  }, 'סטטוס ההזמנה עודכן במסד הנתונים'), [runWrite]);
+
+  const updateContainsResult = useCallback((order_id: string, test_id: string, newStatus: TestStatus, resultSummary: string) => runWrite(async () => {
+    if (!resultSummary.trim()) throw new Error('חובה להזין סיכום תוצאה');
+    await apiJson('/api/lab/contains/record', 'PUT', {
+      key: { order_id: Number(order_id), test_id: Number(test_id) },
+      values: {
+        test_status: testStatusToDb(newStatus),
+        result_summary: resultSummary.trim(),
+      },
+    });
+  }, 'תוצאת הבדיקה נשמרה במסד הנתונים'), [runWrite]);
 
   if (!snapshot) return (
     <div dir="rtl" className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
@@ -107,9 +215,9 @@ export const LabDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   return <LabDataContext.Provider value={{
-    ...data, readOnly: true, health, reload, refreshSnapshot,
-    addPatient: rejectWrite, addOrder: rejectWrite, addTest: rejectWrite, updateTest: rejectWrite,
-    updateOrderStatus: rejectWrite, updateContainsResult: rejectWrite,
+    ...data, readOnly: false, health, reload, refreshSnapshot,
+    addPatient, addOrder, addTest, updateTest,
+    updateOrderStatus, updateContainsResult,
     getPatient: id => idx.patient.get(id),
     getTechnician: id => idx.technician.get(Number(id)),
     getTest: id => idx.test.get(id),

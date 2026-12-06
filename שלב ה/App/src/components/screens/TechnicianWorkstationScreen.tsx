@@ -31,12 +31,14 @@ interface TechnicianWorkstationScreenProps {
   initialOrderId?: string | null;
   initialTechnicianId?: number | string | null;
   onClearInitialOrder?: () => void;
+  onManageInCrud?: (table: 'technicians' | 'orders' | 'contains', key: Record<string, number>) => void;
 }
 
 export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenProps> = ({
   initialOrderId,
   initialTechnicianId,
   onClearInitialOrder,
+  onManageInCrud,
 }) => {
   const {
     technicians,
@@ -103,13 +105,13 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
   const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   // Handle single test save
-  const handleSaveTest = (testId: string) => {
+  const handleSaveTest = async (testId: string) => {
     if (!selectedOrderId) return;
     const key = `${selectedOrderId}_${testId}`;
     const newStatus = statusDrafts[key] || 'completed';
     const newResult = resultDrafts[key] || '';
 
-    updateContainsResult(selectedOrderId, testId, newStatus, newResult);
+    await updateContainsResult(selectedOrderId, testId, newStatus, newResult);
   };
 
   // Quick preset insert
@@ -322,7 +324,7 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
                     <select
                       disabled={readOnly}
                       value={activeOrder.order_status}
-                      onChange={(e) => updateOrderStatus(activeOrder.order_id, e.target.value as any)}
+                      onChange={(e) => { void updateOrderStatus(activeOrder.order_id, e.target.value as any); }}
                       className="text-xs font-bold bg-white text-slate-800 rounded-lg px-2.5 py-1.5 shadow-xs focus:outline-none"
                     >
                       <option value="pending">ממתינה לדגימה</option>
@@ -483,15 +485,26 @@ export const TechnicianWorkstationScreen: React.FC<TechnicianWorkstationScreenPr
                           )}
                         </span>
 
-                        <button
-                          type="button"
-                          disabled={readOnly}
-                          onClick={() => handleSaveTest(ot.test_id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-medium shadow-xs transition-colors"
-                        >
-                          <Save className="w-3.5 h-3.5" />
-                          <span>שמור תוצאת בדיקה זו</span>
-                        </button>
+                        <div className="flex items-center gap-2">
+                          {onManageInCrud && (
+                            <button
+                              type="button"
+                              onClick={() => onManageInCrud('contains', { order_id: Number(ot.order_id), test_id: Number(ot.test_id) })}
+                              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors"
+                            >
+                              עריכה ב-CRUD
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={readOnly}
+                            onClick={() => { void handleSaveTest(ot.test_id); }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-medium shadow-xs transition-colors"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                            <span>שמור תוצאת בדיקה זו</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
