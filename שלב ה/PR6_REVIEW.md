@@ -41,3 +41,23 @@ The execution environment has Node 22.16.0 and npm 10.9.2 but no Docker, psql or
 - Confirm the instructor accepts indirect management of audit/control data; Audit remains append-only through its trigger, without arbitrary update/delete. Confirm all FK labels are appropriate; primary keys may remain visible for lookup.
 - Advisory locking coordinates participating API writes, not external SQL writes or a distributed transaction. Do not present it as an unconditional cross-database invariant.
 - Do not merge PR #6 or create the submission tag before explicit approval.
+
+## Local recheck executed (2026-12-21)
+
+Executed against merged `main` (commit `93af1a4`, containing follow-up patch `f1ea46b`) using Node `v22.17.1`, npm `11.11.0`, ephemeral `postgres:18` Docker containers (cleaned up after verification), live Express API (`127.0.0.1:3001`), `vite preview` (`127.0.0.1:4173`), and headless Google Chrome via Python Playwright:
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| `npm ci` | **PASS** | Clean install of 196 packages from `package-lock.json` |
+| `npm test` | **PASS (31/31)** | Native `node --test server/*.test.mjs` (492ms) |
+| `npm run lint` | **PASS** | `tsc --noEmit` — 0 errors |
+| `npm run build` | **PASS** | `dist/assets/index-C35C8DqQ.js` (372.37 kB, 1.27s) |
+| Isolated `PostgreSQL 18` restore + SQL regressions | **PASS** | `backup4_operating.dump` + `RemoteReader.sql` + `backup4_lab.sql` + `USER MAPPING`; `שלב ג/Verify.sql`, `שלב ד/Verify.sql` (F1/P1/F2/T1/P2/T2), and `RegressionCheck_StageB.sql` all passed |
+| `/api/health` | **PASS** | HTTP `200`, `{"laboratory": true, "operating": true}` |
+| `PATCH /api/lab/orders/status` negative checks | **PASS** | Invalid status → `400`, invalid ID → `400`, missing order (`9999998`) → `404` |
+| Concurrent priority change + field-scoped status update (order `9999001`) | **PASS** | Session 2 updated `priority` `3→1` and `requested_department` `'Original Dept'→'Session2 Dept'` while UI modal held stale snapshot; UI status change `pending→in_progress` returned HTTP `200` and preserved `priority=1`, `requested_department='Session2 Dept'`, `patient_id=1`, `technician_id=1`, `ordered_at='2026-06-15 10:00:00'` |
+| Forced snapshot outage (`HTTP 503`) after `COMMIT` (order `9999001`) | **PASS** | Intercepted `/api/lab/snapshot` with HTTP `503` after `PATCH` (`in_progress→completed`) returned HTTP `200`; DB committed `order_status='completed'`, UI showed explicit warning toast (`הרענון נכשל; יש לרענן את הנתונים לפני פעולה נוספת.`), kept `completed` selected, showed no misleading write-failure message, `localStorage.length === 0`, 0 unexpected console errors |
+
+Remaining non-code items before creating tag `שלב_ה`:
+- Confirm instructor acceptance of indirect management of `stage_d_order_review_audit` / `stage_d_surgery_review` (append-only audit via trigger, no arbitrary manual edit/delete).
+- Explicit user approval to create and push submission tag `שלב_ה`.
