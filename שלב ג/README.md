@@ -1,75 +1,156 @@
-# שלב ג׳ — Foreign Tables | מעבדת בית החולים + חדרי ניתוח
+<div dir="rtl" align="center">
 
-> חזרה ל־[README הראשי](../README.md) · [דוח הפרויקט המלא שלב ג׳](דוח%20הפרויקט%20שלב%20ג.md)
+# שלב ג׳ · שילוב המעבדה וחדרי הניתוח
 
-**שיטת האינטגרציה שנבחרה: ב׳ — `postgres_fdw` ושמירת שני בסיסי הנתונים בנפרד.** אין להעביר את כל רשומות חדרי הניתוח אל המעבדה, ואין להריץ מחדש את קובצי `createTables.sql` של שני האגפים על אותו מסד.
+[עמוד הפרויקט](../README.md) · **[דוח שלב ג׳](דוח%20הפרויקט%20שלב%20ג.md)** · [תג הגשה](https://github.com/jduicb/DBProject07875/tree/שלב_ג)
 
-## ארכיטקטורה
+[מבנה החיבור](#design) · [הקמה משלב ב׳](#setup) · [שחזור](#restore) · [בדיקות](#verify)
 
-![תרשים האינטגרציה](images/combined_architecture.png)
+</div>
 
-- **מסד מקומי:** מעבדת בית החולים של הריפו `jduicb/DBProject07875`, עם חמש הטבלאות המקוריות `patient`, `lab_technician`, `lab_order`, `lab_test`, `contains`. נתוני שלב ב׳ ואילוציו נשארים קיימים.
-- **מסד מרוחק:** חדרי ניתוח של הזוג השני, תשע טבלאות ובהן `patient`, `surgery`, `operating_room`, `medical_staff` וכו׳. הגיבוי המקורי שסופק נמצא ב־`source_assets/operating_rooms_source.backup`.
-- **תצוגת נתונים מרוחקים:** `operating_fdw.*` — תשע הגדרות `FOREIGN TABLE` שנוצרות ב־`IMPORT FOREIGN SCHEMA`. הרשומות עצמן נשארות במסד חדרי הניתוח.
-- **טבלה מקשרת יחידה:** `public.patient_identity_link` קושרת מזהה מטופל במעבדה למזהה מטופל בחדרי הניתוח **רק אחרי אימות זהות**. לעולם לא מקשרים מספרים זהים כשלעצמם. מזהי המטופלים נוצרו באופן עצמאי, ולעתים לא יהיו כלל מטופלים תואמים.
+<div dir="rtl">
 
-### מדוע לא מצרפים ישירות לפי מספר מטופל?
+איך מציגים לצד ניתוח את הזמנות המעבדה של אותו מטופל? לכל אגף יש מסד משלו והוא מקצה מספרי מטופלים באופן עצמאי. לכן גם אם בשני המסדים קיים מטופל 42, נדרש קישור מאומת לפני שמצרפים את הנתונים.
 
-העמודות `public.patient.patient_id` ו־`operating_fdw.patient.patient_id` אינם חלק ממרחב מפתחות משותף. לכן `JOIN` על שוויון מספרי עלול ליצור שיוך שגוי בין אנשים. בחרנו בטבלת התאמות ייחודית. כל התאמה מקומית מתועדת עם שיטת אימות; טריגר בודק שמזהה חדרי הניתוח קיים, ובשיטת ההתאמה האוטומטית גם שם ותאריך לידה. מסד PostgreSQL **אינו יכול לאכוף FK רגיל** המצביע על טבלה במסד אחר; על כן יש לשוב ולבדוק קשרים תקולים אחרי מחיקות במסד המרוחק (`Verify.sql`).
+<a name="design"></a>
 
-## סדר ההרצה — Windows / PowerShell / Docker
+## שני מסדים, שני מבטים וטבלת קישור אחת
 
-1. הפעילו את הפקודות משורש הריפו (התיקייה `שלב ג` כבר ממוקמת בשורש המאגר). **אין לדרוס את מסד המעבדה הקיים.**
-2. ודאו שבמסד המעבדה המקומי (`my_database`) קיימות חמש הטבלאות **עם נתוני שלב ב׳**. בסביבה ריקה יש לשחזר תחילה את `שלב ב/backup2.dump` למסד `my_database` בעזרת `pg_restore` (רק למסד חדש/ריק).
-3. פתחו PowerShell משורש הריפו. הגדירו `$env:OPERATING_DB_PASSWORD = 'YOUR_STRONG_PRIVATE_PASSWORD'` והפעילו `& '.\שלב ג\setup_stage_c.ps1'`. הסקריפט מפעיל שני שירותי PostgreSQL נפרדים (`postgres` ו־`operating_db`), יוצר וטוען את מסד חדרי הניתוח מתוך הגיבוי, ואינו נוגע בנתוני המעבדה.
-4. העתיקו את `RemoteReader.sql` לקובץ `RemoteReader.local.sql` והחליפו בו את `REPLACE_WITH_OPERATING_READER_PASSWORD` בסיסמה חדשה (שונה מהסיסמה של `operating_admin`). התחברו ב־pgAdmin למסד חדרי הניתוח (`localhost:5433`, מסד `operating_rooms`, משתמש `operating_admin`) והריצו את הסקריפט. הקבצים המקומיים (`*.local.sql`) מוחרגים מ־Git.
-5. העתיקו את `Integrate.sql` לקובץ `Integrate.local.sql` והחליפו בו לאותה סיסמה של `operating_reader`. התחברו ב־pgAdmin למסד **המעבדה הקיים** (`localhost:5432`, מסד `my_database`, משתמש `admin`), והריצו אותו **פעם אחת**. השרת בתוך Docker Compose נקרא `operating_db` (`localhost` אינו מתאים ל־`CREATE SERVER` מתוך קונטיינר המעבדה).
-6. במסד המעבדה הריצו את `Views.sql`, `LinkCandidates.sql` ו־`Verify.sql`. סקריפט המועמדים מציג מועמדים בלבד ואינו מזין שורות לטבלת הקישור ללא אימות זהות. המבטים פועלים גם עם `0` התאמות (`LEFT JOIN` מחזיר את כל רשומות האגף המקורי וערכי `0`/`NULL` עבור המידע המקושר).
-7. **הדגמת קישור סינתטי (`DemoLinkSeed.sql`):** מאחר שבנתוני המקור לא נמצאו חפיפות זהות טבעיות (`0` מועמדים), הרצנו את `DemoLinkSeed.sql` בתוך טרנזקציה המסתיימת ב־`ROLLBACK`. ההדגמה יצרה באופן זמני מטופל סינתטי משותף וקישור ב־`patient_identity_link`, אומתה בשני המבטים (`13_Demo_Link_View1_Lab_Orders.png`, `14_Demo_Link_View2_Surgeries.png`), ובוטלה בסיום הטרנזקציה כדי לשמור על ניקיון נתוני המקור.
-8. **בדיקת רגרסיה לשלב ב׳ (`RegressionCheck_StageB.sql`):** הרצנו את כל שמונה שאילתות ה־`SELECT` של שלב ב׳ (Q1–Q8) על המסד המשולב, וכל התוצאות תועדו בצילומי המסך בתיקיית `Screenshots/`.
-9. **גיבוי ושחזור שלב ג׳ (`backup3.ps1`):** הפקנו שני קובצי גיבוי נפרדים: `backup3_lab.sql` (עם השמטה מכוונת של `USER MAPPING` למניעת חשיפת סודות ב־Git) ו־`backup3_operating.dump`. בשחזור מסביבה ריקה יש לשחזר תחילה את `backup3_operating.dump` אל `operating_rooms` וליצור את התפקיד `operating_reader`, לאחר מכן לשחזר את `backup3_lab.sql` אל `my_database`, ולבסוף להגדיר מחדש באופן מקומי את ה־`USER MAPPING` מול `operating_rooms_server`.
+בשיטת האינטגרציה ב׳, `postgres_fdw` מאפשר למעבדה לקרוא תשע טבלאות של חדרי הניתוח. [סקריפט החיבור](Integrate.sql) מייבא את הגדרות הטבלאות לסכמה `operating_fdw`. הרשומות עצמן נשארות במסד המקורי.
 
-> **נקודת עצירה חיונית:** `Integrate.sql` דורש שהמסד המרוחק יפעל והמשתמש `operating_reader` יהיה קיים. שמות שירותי Docker והמסדים בקובץ הותאמו ל־[`compose.yaml`](../compose.yaml) ול־[`compose.stage_c.yaml`](compose.stage_c.yaml).
+| התחברות | מעבדה | חדרי ניתוח |
+| ---: | ---: | ---: |
+| פורט במחשב המארח | `5432` | `5433` |
+| שירות ברשת Docker | `postgres` | `operating_db` |
 
-### תג הגשה
+מהמחשב המארח מתחברים ל־`127.0.0.1` בפורט המתאים. מתוך Docker מתחברים לשירות לפי שמו בפורט `5432` בשני המקרים.
 
-שלב ג׳ מתויג במאגר באמצעות התגים `שלב_ג` ו־`stage-c-fdw`.
+- **מעבדה** · מסד `my_database` עם המשתמש `admin`.
+- **חדרי ניתוח** · מסד `operating_rooms` עם המשתמש `operating_admin`.
 
-## קבצים
+<details>
+<summary><strong>תרשים החיבור ומודלי הנתונים</strong></summary>
 
-| קובץ | תפקיד |
-|---|---|
-| `compose.stage_c.yaml` | שירות PostgreSQL שני בדוקר, ברשת הפרויקט הקיימת |
-| `setup_stage_c.ps1` | הפעלת השרתים ושחזור הגיבוי שהתקבל |
-| `RemoteReader.sql` | יצירת משתמש גישה מרוחק **לקריאה בלבד** |
-| `Integrate.sql` | יצירת `postgres_fdw`, שרת, מיפוי משתמש, תשע Foreign Tables וטבלת הקישור |
-| `DemoLinkSeed.sql` | הדגמת קישור מבוקר של מטופל סינתטי משותף; ברירת מחדל `ROLLBACK` |
-| `LinkCandidates.sql` | הצגת התאמות מועמדות לפי שם ותאריך לידה; אינו מבצע INSERT |
-| `Views.sql` | שני מבטים + שתי שאילתות על כל מבט + שליפת 10 רשומות |
-| `Verify.sql` | בדיקת קיום הטבלאות, ספירות ואיתור התאמות שהתייתמו |
-| `RegressionCheck_StageB.sql` | הרצת בדיקת רגרסיה ל־8 שאילתות ה־`SELECT` המקוריות משלב ב׳ |
-| `backup3.ps1` | יצירת שני גיבויים לאחר הרצה (ללא USER MAPPING ב־SQL המקומי) |
-| `דוח הפרויקט שלב ג.md` | דוח ההחלטות והתיעוד המלא, כולל כל התוצאות והצילומים האמיתיים |
-| `Screenshots/` | תיקיית צילומי המסך שנוצרו מתוך ההרצה מול מסד הנתונים |
-| `images/combined_architecture.png` | תרשים הארכיטקטורה והאינטגרציה (FDW) |
-| `images/integrated_dsd.png` | תרשים DSD מלא לאחר אינטגרציה (כל 15 הטבלאות + 2 המבטים) |
-| `source_assets/` | הגיבוי ותרשימי ה־ERD/DSD המקוריים שקיבלנו מחדרי הניתוח |
+![מסד המעבדה קורא את טבלאות חדרי הניתוח דרך postgres_fdw](images/combined_architecture.png)
 
-## מגבלות ידועות
+[ERD משולב](images/combined_erd.png) · [DSD משולב](images/integrated_dsd.png) · [קובצי המקור של חדרי הניתוח](source_assets/)
 
-- טבלה זרה (`FOREIGN TABLE`) היא גשר לשאילתות, **לא העתקת נתונים**. זמינות המבטים המקושרים תלויה במסד חדרי הניתוח ובתקשורת אליו.
-- קשר למסד אחר אינו אוכף שלמות רפרנציאלית מלאה: אין אפשרות ל־`REFERENCES operating_fdw.patient` רגיל. הקוד מונע הכנסת התאמות עם מפתח מרוחק חסר, אך אינו מונע מחיקת המטופל מאוחר יותר במערכת השנייה.
-- דוגמת המעבדה אינה כוללת מספר זהות, ואילו גיבוי חדרי הניתוח כולל. אי אפשר להניח חפיפה בין הרשומות. התיעוד אינו מציג קישור פיקטיבי.
-- שתי תצוגות האינטגרציה עוסקות ב**היסטוריה ברמת המטופל**; אינן טוענות שבדיקת מעבדה מסוימת הוזמנה לצורך ניתוח מסוים או שהניתוחים התרחשו לפני הזמנות המעבדה.
-- אימות השאילתות, המבטים, הרגרסיה (Q1–Q8), ההדגמה הסינתטית (`DemoLinkSeed.sql` ב־`ROLLBACK`) והגיבויים בוצע ותועד על סביבת Docker עם שני מסדי `PostgreSQL 18`, ללא נתוני קישור קבועים בייצור (`verified_links = 0`).
+</details>
 
-### חיבור מחדש או החלפת סיסמה
+### איך מזהים מטופל משותף?
 
-אם נוצר כבר מיפוי המשתמש ואתם צריכים לשנות סיסמה, הרצת `CREATE USER MAPPING IF NOT EXISTS` לא תחליף אותה. הפעילו במסד המעבדה, אחרי יצירת התפקיד המרוחק והחלפת הסיסמה מקומית בלבד:
+[חיפוש המועמדים](LinkCandidates.sql) משווה שם מלא ותאריך לידה ומציג התאמות לבדיקה. שמירת הקישור ב־`patient_identity_link` היא פעולה נפרדת. לכל מטופל אפשר לשמור לכל היותר התאמה אחת בכל כיוון.
+
+- **התאמה לפי פרטים** — בשיטת `exact_name_dob` הטריגר משווה תאריכי לידה ושמות לאחר איחוד רווחים והתאמת אותיות גדולות וקטנות.
+- **אימות ידני** — בשיטת `manual_verified` נדרשת הערה המתעדת את בסיס האימות. בשתי השיטות הטריגר בודק שהמטופל המרוחק קיים.
+
+### מה רואים אחרי החיבור?
+
+[Views.sql](Views.sql) מגדיר שני מבטים ומדגים שתי שאילתות על כל אחד.
+
+- **מנקודת המבט של המעבדה** · [כל שורה מייצגת הזמנה](Screenshots/05_View1_Lab_Orders_Limit10.png) עם סיכום הניתוחים של המטופל. המבט `v_lab_orders_with_surgical_history` משמש להצגת [הזמנות לפי סטטוס וקישור](Screenshots/07_Query1_Lab_Orders_By_Status_And_Link.png) ולניתוח [עומס לפי טכנאי](Screenshots/08_Query2_Lab_Technicians_Workload.png).
+- **מנקודת המבט של חדרי הניתוח** · [כל שורה מייצגת ניתוח](Screenshots/06_View2_Surgeries_Limit10.png) עם מספר הזמנות המעבדה וכמה מהן הושלמו. המבט `v_surgeries_with_lab_context` משמש להצגת [ניתוחים לפי היסטוריית מעבדה](Screenshots/09_Query3_Surgeries_By_Status_And_Lab_History.png) ו[לוח ניתוחים](Screenshots/10_Query4_Active_Surgery_Schedule_Lab_Context.png).
+
+שני המבטים מסכמים מידע ברמת המטופל. אי אפשר להסיק מהם שהזמנה מסוימת נפתחה לצורך ניתוח מסוים. בזכות `LEFT JOIN` גם רשומה ללא קישור נשארת בתוצאות. לפני שמפרשים ספירה של אפס, בודקים אם מזהה המטופל באגף השני קיים.
+
+<a name="setup"></a>
+
+## הקמה על בסיס מסד שלב ב׳
+
+אם שני המסדים ריקים ויש לכם זוג גיבויים, עברו [להוראות השחזור](#restore). אם החיבור כבר קיים, אפשר לעבור ישירות [לבדיקות](#verify).
+
+### 1. הפעלת השרתים
+
+ודאו שחמש טבלאות המעבדה ונתוני [שלב ב׳](../שלב%20ב/README.md#backup) קיימים ב־`my_database`. פתחו PowerShell בשורש המאגר. [סקריפט ההקמה](setup_stage_c.ps1) קורא את סיסמת `operating_admin` ממשתנה סביבה בחלון הפעיל, גם אם יצרתם קובץ <code dir="ltr">.env</code>.
+
+<div dir="ltr">
+
+```powershell
+$password = Read-Host "Operating DB password" -AsSecureString
+$env:OPERATING_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
+& "./שלב ג/setup_stage_c.ps1"
+```
+
+</div>
+
+הסקריפט מפעיל את [שירות המעבדה](../compose.yaml) ואת [שירות חדרי הניתוח](compose.stage_c.yaml). אם `public.surgery` כבר קיימת בחדרי הניתוח, הוא מדלג על שחזור [גיבוי המקור](source_assets/operating_rooms_source.backup). את נתוני המעבדה יש להכין בנפרד.
+
+<a name="reader"></a>
+
+### 2. יצירת משתמש קריאה וחיבורו למעבדה
+
+צרו בתיקיית השלב שני עותקים מקומיים בשמות `RemoteReader.local.sql` ו־`Integrate.local.sql`. בשניהם החליפו את `REPLACE_WITH_OPERATING_READER_PASSWORD` באותה סיסמה פרטית של `operating_reader`, נפרדת מסיסמת המנהל. קבצים עם הסיומת <code dir="ltr">.local.sql</code> מוחרגים מ־Git.
+
+| מסד היעד | סדר ההרצה ב־pgAdmin או ב־`psql` |
+| ---: | ---: |
+| 1. חדרי ניתוח | העותק המקומי של [RemoteReader.sql](RemoteReader.sql) יוצר את תפקיד הקריאה ומעניק לו הרשאת `SELECT` |
+| 2. מעבדה | בהקמה ראשונית בלבד, הריצו פעם אחת את העותק המקומי המלא של [Integrate.sql](Integrate.sql) |
+| 3. מעבדה | [Views.sql](Views.sql) יוצר את שני המבטים ומדגים שתי שאילתות על כל אחד |
+| 4. מעבדה | [LinkCandidates.sql](LinkCandidates.sql) מציג מועמדים. המשיכו [לאימות](#verify) גם כשאין התאמות |
+
+החיבור המרוחק יוצא מקונטיינר המעבדה. לכן כתובת השרת ב־`CREATE SERVER` היא `operating_db:5432`. גם pgAdmin שרץ ב־Docker משתמש בכתובות של רשת Docker.
+
+<a name="restore"></a>
+
+## שחזור שני מסדים ריקים
+
+בחרו את זוג הקבצים של אותה גרסה. להפעלת האפליקציה השתמשו ב־**`backup4`**.
+
+| גרסה | חדרי ניתוח | מעבדה |
+| ---: | ---: | ---: |
+| שלב ג׳ · `backup3` | [קובץ dump](backup3_operating.dump) | [קובץ SQL](backup3_lab.sql) |
+| שלב ד׳ · `backup4` | [קובץ dump](../שלב%20ד/backup4/backup4_operating.dump) | [קובץ SQL](../שלב%20ד/backup4/backup4_lab.sql) |
+
+1. צרו בשורש המאגר <code dir="ltr">.env</code> לפי [התבנית](../.env.example) והגדירו בו את `OPERATING_DB_PASSWORD`. הפעילו את [שני השירותים דרך Compose](../README.md#run) בלי להריץ את `setup_stage_c.ps1`.
+2. בעזרת `pg_restore` שחזרו את קובץ ה־`dump` למסד `operating_rooms` כ־`operating_admin` עם <code dir="ltr">--no-owner --no-privileges --exit-on-error</code>. הריצו שם את [עותק ההרשאות המקומי](#reader).
+3. טענו את קובץ ה־`sql` למסד `my_database` כ־`admin` באמצעות `psql` עם <code dir="ltr">-v ON_ERROR_STOP=1</code>.
+4. התחברו למעבדה בתפקיד שיקרא את הטבלאות הזרות. הריצו **רק את פקודת `CREATE USER MAPPING`** מהעותק המקומי של [Integrate.sql](Integrate.sql). הגיבוי כולל את הגדרות השרת והטבלאות הזרות ומשמיט את המיפוי שמכיל סיסמה.
+5. [בדקו את החיבור](#verify). לאחר שחזור `backup4`, השלימו את [שדרוג שלב ד׳](../שלב%20ד/README.md#install) לפני הפעלת האפליקציה.
+
+<details>
+<summary><strong>החלפת סיסמה למיפוי קיים ויצירת גיבוי חדש</strong></summary>
+
+לאחר עדכון הסיסמה של `operating_reader` בחדרי הניתוח, עדכנו גם את המיפוי במעבדה בתפקיד המתאים. `CREATE USER MAPPING IF NOT EXISTS` משאיר מיפוי קיים כפי שהוא. החליפו את ערך הדוגמה בעותק מקומי בלבד.
+
+<div dir="ltr">
 
 ```sql
 ALTER USER MAPPING FOR CURRENT_USER SERVER operating_rooms_server
-  OPTIONS (SET password 'YOUR_NEW_PRIVATE_PASSWORD');
+  OPTIONS (SET password 'REPLACE_WITH_OPERATING_READER_PASSWORD');
 ```
 
-אין לשמור את הפקודה עם סיסמה אמיתית ב־Git.
+</div>
+
+[backup3.ps1](backup3.ps1) כותב את שני קובצי `backup3` ומסנן את מיפוי המשתמש מהגיבוי המקומי. הריצו אותו משורש המאגר כששני השירותים פועלים ומשתנה הסביבה `OPERATING_DB_PASSWORD` מוגדר. שמרו עותק של גיבויים קיימים לפני החלפתם.
+
+</details>
+
+<a name="verify"></a>
+
+## איך בודקים שהחיבור תקין?
+
+הריצו את [Verify.sql](Verify.sql) במסד המעבדה. את מספר המועמדים לקישור בדקו בנפרד ב־[LinkCandidates.sql](LinkCandidates.sql). אלו התוצאות שתועדו בנתוני המקור.
+
+| בדיקה | תוצאה צפויה |
+| ---: | ---: |
+| [טבלאות זרות](Screenshots/01_Foreign_Tables_Imported.png) | 9 טבלאות בסכמה `operating_fdw` |
+| [ספירות מקור](Screenshots/02_Database_Relation_Counts.png) | 2,000 מטופלי מעבדה, 6,000 מטופלי חדרי ניתוח ו־20,000 ניתוחים |
+| [קישורים שבורים](Screenshots/03_Broken_Links_Check.png) | אפס שורות |
+| [ספירות במבטים](Screenshots/04_Views_Row_Counts.png) | 20,000 הזמנות במבט הראשון ו־20,000 ניתוחים בשני |
+| [מועמדים לקישור](Screenshots/11_Link_Candidates_Discovery.png) | אפס מועמדים בנתוני המקור ואפס קישורים קבועים |
+
+**כדי לראות קישור בפועל**, הריצו את [DemoLinkSeed.sql](DemoLinkSeed.sql) בשלמותו. הוא מדגים מטופל סינתטי בשני המבטים ומבטל את השינויים ב־`ROLLBACK`. אפשר להשוות בין [ההזמנה](Screenshots/13_Demo_Link_View1_Lab_Orders.png) לבין [הניתוח](Screenshots/14_Demo_Link_View2_Surgeries.png).
+
+לסיום, [בדיקת הרגרסיה](RegressionCheck_StageB.sql) מריצה את שמונה שאילתות השליפה משלב ב׳. אם נמחק מטופל ישירות בחדרי הניתוח, בדקו שוב קישורים שבורים. הקשר בין המסדים אינו נאכף במפתח זר רגיל.
+
+[כל צילומי ההרצה](Screenshots/) · [תג נוסף לשלב ג׳](https://github.com/jduicb/DBProject07875/tree/stage-c-fdw)
+
+</div>
+
+---
+
+<div dir="rtl" align="center">
+
+[שלב ב׳ · שאילתות וביצועים](../שלב%20ב/README.md) · [כל שלבי הפרויקט](../README.md#stages) · [שלב ד׳ · תכנות במסד](../שלב%20ד/README.md)
+
+</div>
