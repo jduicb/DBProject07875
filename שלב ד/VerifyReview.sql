@@ -1,6 +1,7 @@
 -- Additional regression tests for the four routines. Run on restored project data.
 -- No remote writes. Test records and changes roll back; sequence gaps are normal.
 BEGIN;
+-- Exercise all four surgery classifications and verify that repeat reviews avoid duplicate writes.
 DO $$
 DECLARE
     pid constant integer := -991811;

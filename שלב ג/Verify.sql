@@ -25,6 +25,7 @@ SELECT l.lab_patient_id, l.operating_patient_id
   LEFT JOIN operating_fdw.patient AS p ON p.patient_id = l.operating_patient_id
  WHERE p.patient_id IS NULL;
 
+-- Compare each view count with its source total to detect missing or duplicated rows.
 SELECT 'v_lab_orders_with_surgical_history' AS view_name, COUNT(*) AS row_count
   FROM public.v_lab_orders_with_surgical_history
 UNION ALL

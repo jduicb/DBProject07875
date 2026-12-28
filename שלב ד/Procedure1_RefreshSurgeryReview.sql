@@ -1,3 +1,5 @@
+-- Refresh the saved surgery reviews for the requested dates and remove stale entries in that range.
+-- Unchanged rows keep their previous check time.
 CREATE OR REPLACE PROCEDURE public.refresh_surgery_review(p_from date, p_to date)
 LANGUAGE plpgsql AS $$
 DECLARE

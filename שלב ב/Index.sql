@@ -28,8 +28,11 @@ SELECT order_id, test_id, test_status
 FROM contains WHERE test_id = 1;
 
 -- ================== CREATE THE 3 INDEXES ==================
+-- Support date-range searches that return orders in chronological order.
 CREATE INDEX idx_lab_order_ordered_at_b ON lab_order (ordered_at);
+-- Support lookup of a patient's orders by patient ID.
 CREATE INDEX idx_lab_order_patient_id_b ON lab_order (patient_id);
+-- Support searches by test ID alone when the composite primary key starts with the order ID.
 CREATE INDEX idx_contains_test_id_b ON contains (test_id);
 
 ANALYZE lab_order;

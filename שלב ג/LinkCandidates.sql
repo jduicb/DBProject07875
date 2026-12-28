@@ -1,6 +1,7 @@
 -- DO NOT auto-populate the bridge from coincident patient_id values.
 -- Candidate discovery only: exact normalized name AND date of birth.
 -- Review any returned candidates individually before writing a verified link.
+-- Count possible matches on both sides before limiting the list to 200 candidate pairs.
 WITH candidates AS (
   SELECT lp.patient_id AS lab_patient_id,
          fp.patient_id AS operating_patient_id,

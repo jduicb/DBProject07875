@@ -8,6 +8,7 @@
 -- Default ROLLBACK means no change is persisted. For an intentional demo,
 -- review results, then change ROLLBACK to COMMIT at the end.
 BEGIN;
+-- Create a matching lab patient and order for one unlinked patient with a surgery.
 DO $seed$
 DECLARE
     r record;

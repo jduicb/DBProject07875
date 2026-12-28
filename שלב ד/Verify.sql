@@ -1,5 +1,6 @@
 -- Run in pgAdmin or psql. Assertions abort on failure. All demo writes roll back.
 BEGIN;
+-- Check cursor results, repeat refreshes, order validation and audit behavior with a temporary order.
 DO $$
 DECLARE
     v_patient integer;
