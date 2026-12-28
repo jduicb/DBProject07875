@@ -10,11 +10,22 @@ RETURNS refcursor LANGUAGE plpgsql AS $$
 DECLARE
     v_only_actionable boolean := coalesce(p_only_actionable, false);
 BEGIN
-    IF p_from IS NULL OR p_to IS NULL OR p_from > p_to THEN
+    IF p_from IS NULL OR p_to IS NULL OR p_from > p_to
+       OR NOT isfinite(p_from) OR NOT isfinite(p_to) THEN
         RAISE EXCEPTION 'Invalid date interval: % to %', p_from, p_to
             USING ERRCODE = '22023';
     END IF;
-    OPEN p_cursor FOR
+    -- NULL asks PostgreSQL for a unique portal (used by P1). Never close
+    -- a caller's open cursor, even when two reports request the same name.
+    IF p_cursor IS NOT NULL AND btrim(p_cursor::text) = '' THEN
+        RAISE EXCEPTION 'Cursor name cannot be blank' USING ERRCODE = '22023';
+    END IF;
+    IF EXISTS (SELECT FROM pg_cursors WHERE name = p_cursor::text) THEN
+        RAISE EXCEPTION 'Review cursor % is already open', p_cursor
+            USING ERRCODE = '42P03', HINT = 'Close it or pass NULL for an independent cursor.';
+    END IF;
+
+    OPEN p_cursor NO SCROLL FOR
         WITH flagged_orders AS (
             SELECT o.patient_id AS lab_patient_id,
                    count(*)::bigint AS flagged_lab_orders
@@ -56,8 +67,20 @@ BEGIN
                    WHEN c.review_reason IN ('open_lab_history', 'no_lab_history') THEN 2
                    WHEN c.review_reason = 'identity_unmapped' THEN 3
                    ELSE 4
-               END AS review_priority
+               END AS review_priority,
+               -- Compare the fields persisted by P1, ignoring refresh time.
+               CASE
+                   WHEN prior.surgery_id IS NULL THEN 'new'
+                   WHEN (c.scheduled_date, c.surgery_status, c.lab_patient_id,
+                         c.lab_order_count, c.completed_lab_orders, c.review_reason)
+                        IS DISTINCT FROM
+                        (prior.scheduled_date, prior.surgery_status, prior.lab_patient_id,
+                         prior.lab_order_count, prior.completed_lab_orders, prior.review_reason)
+                       THEN 'changed'
+                   ELSE 'unchanged'
+               END AS snapshot_change
         FROM classified c
+        LEFT JOIN public.stage_d_surgery_review prior USING (surgery_id)
         WHERE NOT v_only_actionable
            OR c.review_reason <> 'history_available'
            OR c.flagged_lab_orders > 0

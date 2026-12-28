@@ -22,4 +22,28 @@ CREATE TABLE IF NOT EXISTS public.stage_d_order_review_audit (
     changed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     changed_by text NOT NULL DEFAULT current_user
 );
+-- F2 (preview) and P2 (write) must agree, including orders without tests.
+-- Group before classifying so a single order contributes exactly one reason.
+CREATE OR REPLACE VIEW public.stage_d_order_diagnostics AS
+WITH counts AS (
+    SELECT o.order_id, o.patient_id, o.order_status, o.review_state,
+           count(c.test_id) AS tests,
+           count(c.test_id) FILTER (WHERE c.test_status = 'completed') AS done,
+           count(c.test_id) FILTER (WHERE t.standard_price IS NULL) AS missing_price,
+           coalesce(sum(t.standard_price), 0) AS cost
+    FROM public.lab_order o
+    LEFT JOIN public.contains c ON c.order_id = o.order_id
+    LEFT JOIN public.lab_test t ON t.test_id = c.test_id
+    GROUP BY o.order_id
+), classified AS (
+    SELECT counts.*,
+           CASE
+               WHEN tests = 0 THEN 'empty_order'
+               WHEN order_status = 'completed' AND done < tests THEN 'premature_completion'
+               WHEN order_status IN ('pending', 'in_progress') AND done = tests THEN 'awaiting_closure'
+           END AS issue
+    FROM counts
+)
+SELECT classified.*, CASE WHEN issue IS NULL THEN 'consistent' ELSE 'needs_review' END AS target_state
+FROM classified;
 COMMIT;

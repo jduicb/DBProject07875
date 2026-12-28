@@ -23,6 +23,7 @@
 1. ודאו ש־Docker פועל ושהותקנו Node.js `>= 22.12` (אומת על `v22.17.1`) ו־npm (`11.11.0`).
 2. הפעילו את שני מסדי `PostgreSQL 18` (`my_database` ו־`operating_rooms`) לפי [מדריך שלב ג׳](../שלב%20ג/README.md) ו[מדריך שלב ד׳](../שלב%20ד/README.md):
    - אם המסדים ריקים, שחזרו תחילה את `שלב ד/backup4/backup4_operating.dump` אל `operating_rooms`, הריצו את `שלב ג/RemoteReader.sql` עם סיסמת `operating_reader`, ולאחר מכן שחזרו את `שלב ד/backup4/backup4_lab.sql` אל `my_database` והגדירו מחדש `CREATE USER MAPPING` מול `operating_rooms_server`.
+   - לאחר שחזור `backup4` או בשדרוג מסד קיים, הריצו [Install.sql](../שלב%20ד/Install.sql) ב־`psql` על מסד המעבדה לפי [הוראות שלב ד׳](../שלב%20ד/README.md). כך מתווספים המבט המשותף, פירוט החריגות והשוואת מצב הניתוחים. הרצה חוזרת ללא שינוי בסיווג אינה מוסיפה רשומה ליומן.
 3. מתוך `שלב ה/App`, צרו קובץ `.env` לפי `.env.example` עם פרטי ההתחברות והפורטים המקומיים, והתקינו תלויות:
 
 ```powershell

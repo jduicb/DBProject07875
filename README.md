@@ -118,7 +118,8 @@ docker compose -f compose.yaml -f "שלב ג/compose.stage_c.yaml" up -d
 2. הריצו באותו מסד עותק מקומי של [RemoteReader.sql](שלב%20ג/RemoteReader.sql) עם סיסמה נפרדת למשתמש `operating_reader`.
 3. טענו את [גיבוי המעבדה](שלב%20ד/backup4/backup4_lab.sql) אל `my_database` באמצעות `psql`.
 4. במסד המעבדה, התחברו כמשתמש האפליקציה והריצו רק את פקודת `CREATE USER MAPPING` מתוך [Integrate.sql](שלב%20ג/Integrate.sql) עם הסיסמה משלב 2. הגיבוי משמיט את המיפוי כדי לשמור את הסיסמה מחוץ למאגר.
-5. בדקו את החיבור באמצעות [אימות שלב ג׳](שלב%20ג/Verify.sql) ואת תוכניות הבקרה באמצעות [אימות שלב ד׳](שלב%20ד/Verify.sql).
+5. הריצו את [Install.sql](שלב%20ד/Install.sql) ב־`psql` על מסד המעבדה. הגיבוי המקורי קודם לשדרוג שגרות הבקרה. [הוראות לשדרוג מסד קיים](שלב%20ד/README.md).
+6. בדקו את החיבור באמצעות [אימות שלב ג׳](שלב%20ג/Verify.sql) ואת תוכניות הבקרה באמצעות [אימות שלב ד׳](שלב%20ד/Verify.sql) ו[בדיקות הרענון](שלב%20ד/VerifyReview.sql).
 
 </details>
 

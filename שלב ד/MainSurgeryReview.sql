@@ -16,7 +16,8 @@ BEGIN
     LOOP
         FETCH v_cursor INTO r;
         EXIT WHEN NOT FOUND;
-        RAISE NOTICE 'Surgery %, date %, reason %', r.surgery_id, r.scheduled_date, r.review_reason;
+        RAISE NOTICE 'Surgery %, date %, reason %, snapshot %',
+            r.surgery_id, r.scheduled_date, r.review_reason, r.snapshot_change;
         i := i + 1;
         EXIT WHEN i = 5;
     END LOOP;
@@ -25,5 +26,9 @@ BEGIN
 END;
 $$;
 SELECT surgery_id, scheduled_date, lab_patient_id, lab_order_count, review_reason, checked_at
-FROM public.stage_d_surgery_review ORDER BY checked_at DESC, surgery_id LIMIT 10;
+FROM public.stage_d_surgery_review
+CROSS JOIN (SELECT max(scheduled_date) AS last_day FROM operating_fdw.surgery
+            WHERE status IN ('scheduled','in_progress')) bounds
+WHERE scheduled_date BETWEEN last_day - 6 AND last_day
+ORDER BY checked_at DESC, surgery_id LIMIT 10;
 COMMIT;

@@ -1,50 +1,51 @@
 CREATE OR REPLACE PROCEDURE public.refresh_surgery_review(p_from date, p_to date)
 LANGUAGE plpgsql AS $$
 DECLARE
-    -- Explicit cursor; parameter values are bound when OPEN is executed.
-    c CURSOR FOR SELECT v.surgery_id, v.scheduled_date, v.surgery_status,
-        v.lab_patient_id, v.lab_order_count, v.completed_lab_orders
-        FROM public.v_surgeries_with_lab_context v
-        WHERE v.scheduled_date BETWEEN p_from AND p_to
-          AND v.surgery_status IN ('scheduled','in_progress')
-        ORDER BY v.surgery_id;
+    c refcursor;
     r record;
-    v_reason text;
-    v_checked timestamptz := clock_timestamp();
-    v_count integer := 0;
+    v_checked timestamptz;
+    v_seen integer[] := '{}';
+    v_added integer := 0;
+    v_changed integer := 0;
     v_removed integer;
 BEGIN
-    IF p_from IS NULL OR p_to IS NULL OR p_from > p_to THEN
-        RAISE EXCEPTION 'Invalid date interval' USING ERRCODE = '22023';
-    END IF;
-    -- Serialize refreshes of this local snapshot to avoid conflicting deletions.
+    -- Serialize writers before comparing the live data with the last snapshot.
     LOCK TABLE public.stage_d_surgery_review IN SHARE ROW EXCLUSIVE MODE;
-    OPEN c;
+    v_checked := clock_timestamp();
+    -- F1 validates the range and opens a private cursor on the full report.
+    -- No overlap with an open cursor owned by a caller in this transaction.
+    c := public.get_surgery_review(p_from, p_to, NULL, false);
     LOOP
         FETCH c INTO r;
         EXIT WHEN NOT FOUND;
-        IF r.lab_patient_id IS NULL THEN v_reason := 'identity_unmapped';
-        ELSIF r.lab_order_count = 0 THEN v_reason := 'no_lab_history';
-        ELSIF r.completed_lab_orders < r.lab_order_count THEN v_reason := 'open_lab_history';
-        ELSE v_reason := 'history_available';
-        END IF;
+        v_seen := array_append(v_seen, r.surgery_id);
+        CASE r.snapshot_change
+            WHEN 'new' THEN v_added := v_added + 1;
+            WHEN 'changed' THEN v_changed := v_changed + 1;
+            WHEN 'unchanged' THEN CONTINUE;
+        END CASE;
+
         INSERT INTO public.stage_d_surgery_review AS q
             (surgery_id, scheduled_date, surgery_status, lab_patient_id,
              lab_order_count, completed_lab_orders, review_reason, checked_at)
         VALUES (r.surgery_id, r.scheduled_date, r.surgery_status, r.lab_patient_id,
-                r.lab_order_count, r.completed_lab_orders, v_reason, v_checked)
+                r.lab_order_count, r.completed_lab_orders, r.review_reason, v_checked)
         ON CONFLICT (surgery_id) DO UPDATE SET
             scheduled_date = excluded.scheduled_date, surgery_status = excluded.surgery_status,
             lab_patient_id = excluded.lab_patient_id, lab_order_count = excluded.lab_order_count,
             completed_lab_orders = excluded.completed_lab_orders,
             review_reason = excluded.review_reason, checked_at = excluded.checked_at;
-        v_count := v_count + 1;
     END LOOP;
     CLOSE c;
-    DELETE FROM public.stage_d_surgery_review
-    WHERE scheduled_date BETWEEN p_from AND p_to AND checked_at IS DISTINCT FROM v_checked;
+
+    -- Set membership, not a wall-clock comparison, decides which rows expired.
+    -- An empty result clears only the requested interval.
+    DELETE FROM public.stage_d_surgery_review q
+    WHERE q.scheduled_date BETWEEN p_from AND p_to
+      AND NOT EXISTS (SELECT FROM unnest(v_seen) AS seen(id) WHERE seen.id = q.surgery_id);
     GET DIAGNOSTICS v_removed = ROW_COUNT;
-    RAISE NOTICE 'Surgery review: % refreshed; % stale rows removed', v_count, v_removed;
+    RAISE NOTICE 'Surgery review: % added, % changed, % unchanged, % stale rows removed',
+        v_added, v_changed, cardinality(v_seen) - v_added - v_changed, v_removed;
 EXCEPTION
     WHEN foreign_key_violation THEN
         RAISE EXCEPTION 'Review refresh aborted: patient link changed or is invalid' USING ERRCODE = '23503';

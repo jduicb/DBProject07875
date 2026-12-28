@@ -1,34 +1,44 @@
 CREATE OR REPLACE PROCEDURE public.review_patient_orders(p_patient_id integer)
 LANGUAGE plpgsql AS $$
 DECLARE
-    r record;
-    v_tests bigint;
-    v_done bigint;
-    v_state text;
-    v_checked timestamptz := clock_timestamp();
-    v_reviewed integer := 0;
-    v_flagged integer := 0;
+    v_ids integer[];
+    v_checked timestamptz;
+    v_flagged bigint;
+    v_changed bigint;
 BEGIN
-    PERFORM 1 FROM public.patient WHERE patient_id = p_patient_id;
+    PERFORM 1 FROM public.patient WHERE patient_id = p_patient_id FOR KEY SHARE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Laboratory patient % does not exist', p_patient_id USING ERRCODE = 'P0002';
     END IF;
-    FOR r IN SELECT order_id, order_status FROM public.lab_order
-        WHERE patient_id = p_patient_id ORDER BY order_id FOR UPDATE
-    LOOP
-        SELECT count(*), count(*) FILTER (WHERE test_status = 'completed')
-        INTO v_tests, v_done FROM public.contains WHERE order_id = r.order_id;
-        IF v_tests = 0 OR (r.order_status = 'completed' AND v_done <> v_tests)
-           OR (r.order_status IN ('pending','in_progress') AND v_done = v_tests) THEN
-            v_state := 'needs_review';
-            v_flagged := v_flagged + 1;
-        ELSE
-            v_state := 'consistent';
-        END IF;
-        UPDATE public.lab_order SET review_state = v_state, reviewed_at = v_checked
-        WHERE order_id = r.order_id;
-        v_reviewed := v_reviewed + 1;
-    END LOOP;
-    RAISE NOTICE 'Patient %: % orders reviewed; % flagged', p_patient_id, v_reviewed, v_flagged;
+
+    -- Freeze this run's worklist. Orders arriving later belong to the next run.
+    SELECT ARRAY(SELECT order_id FROM public.lab_order
+                 WHERE patient_id = p_patient_id ORDER BY order_id FOR UPDATE)
+    INTO v_ids;
+    IF cardinality(v_ids) = 0 THEN
+        RAISE NOTICE 'Patient %: no orders to review', p_patient_id;
+        RETURN;
+    END IF;
+    -- Parent locks block new FK references, not edits to existing test rows.
+    PERFORM 1 FROM public.contains WHERE order_id = ANY(v_ids)
+        ORDER BY order_id, test_id FOR SHARE;
+    v_checked := clock_timestamp();
+
+    -- Reuse F2's classification and audit only transitions, never a repeated review.
+    WITH decisions AS MATERIALIZED (
+        SELECT order_id, target_state AS state
+        FROM public.stage_d_order_diagnostics
+        WHERE patient_id = p_patient_id AND order_id = ANY(v_ids)
+    ), changed AS (
+        UPDATE public.lab_order o SET review_state = d.state, reviewed_at = v_checked
+        FROM decisions d
+        WHERE o.order_id = d.order_id AND o.review_state IS DISTINCT FROM d.state
+        RETURNING o.order_id
+    )
+    SELECT count(*) FILTER (WHERE state = 'needs_review'), (SELECT count(*) FROM changed)
+    INTO v_flagged, v_changed FROM decisions;
+
+    RAISE NOTICE 'Patient %: % orders reviewed; % flagged; % changed',
+        p_patient_id, cardinality(v_ids), v_flagged, v_changed;
 END;
 $$;
