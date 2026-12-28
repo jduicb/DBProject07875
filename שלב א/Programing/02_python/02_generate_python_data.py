@@ -37,6 +37,7 @@ CATEGORIES = ("Hematology", "Biochemistry", "Microbiology", "Immunology", "Endoc
 SPECIMENS = ("Blood", "Urine", "Saliva")
 
 
+# Format a sample value as an SQL literal, preserving numbers and mapping None to NULL.
 def sql_literal(value: object) -> str:
     """Escape every text literal; do not interpolate unescaped names into SQL."""
     if value is None:
@@ -46,6 +47,7 @@ def sql_literal(value: object) -> str:
     return "'" + str(value).replace("'", "''") + "'"
 
 
+# Write each batch of rows as a single INSERT statement for the specified columns.
 def emit_insert(out, table: str, columns: tuple[str, ...], rows: list[tuple], batch: int = 500) -> None:
     for start in range(0, len(rows), batch):
         part = rows[start : start + batch]
@@ -54,14 +56,17 @@ def emit_insert(out, table: str, columns: tuple[str, ...], rows: list[tuple], ba
         out.write(";\n\n")
 
 
+# Combine a first and last name using the seeded random generator.
 def make_name() -> str:
     return f"{RNG.choice(FIRST_NAMES)} {RNG.choice(LAST_NAMES)}"
 
 
+# Cycle through three order statuses by order ID for a reproducible mix of cases.
 def order_state(order_id: int) -> str:
     return ("completed", "in_progress", "pending")[order_id % 3]
 
 
+# Derive each test status from the order status and its position within the order.
 def test_state(order_status: str, ordinal: int) -> str:
     if order_status == "completed":
         return "completed"
@@ -70,6 +75,7 @@ def test_state(order_status: str, ordinal: int) -> str:
     return "pending"
 
 
+# Generate and validate the sample records, then export them in foreign key dependency order.
 def main() -> None:
     patients = []
     for pid in range(11, 2001):

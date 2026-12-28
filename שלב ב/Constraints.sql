@@ -3,15 +3,18 @@
 -- They are compatible with original sample data.
 -- All 3 are NEW CHECK constraints (the stage A schema had only PK/FK/NOT NULL).
 
+-- Restrict order priority to the three levels used by the lab.
 ALTER TABLE lab_order
 ADD CONSTRAINT chk_lab_order_priority_b
 CHECK (priority BETWEEN 1 AND 3);
 
+-- Reject negative catalog prices while permitting free tests.
 ALTER TABLE lab_test
 ADD CONSTRAINT chk_lab_test_nonnegative_price_b
 CHECK (standard_price >= 0);
 -- NULL price remains allowed, as in the original schema.
 
+-- Limit the technician activity flag to inactive (0) or active (1).
 ALTER TABLE lab_technician
 ADD CONSTRAINT chk_lab_technician_active_b
 CHECK (active IN (0, 1));

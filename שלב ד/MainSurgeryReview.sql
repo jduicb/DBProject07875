@@ -1,5 +1,6 @@
 -- Administrative metadata persists on COMMIT; no writes to foreign tables.
 BEGIN;
+-- Preview up to five surgeries and refresh the full week ending on the latest active surgery date.
 DO $$
 DECLARE
     v_to date;

@@ -1,3 +1,4 @@
+-- Reject invalid states, timestamps on unreviewed orders and missing timestamps on reviewed orders.
 CREATE OR REPLACE FUNCTION public.validate_order_review()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -13,5 +14,6 @@ BEGIN
 END;
 $$;
 DROP TRIGGER IF EXISTS trg_validate_order_review ON public.lab_order;
+-- Validate each new order and any update that targets its review fields before writing the row.
 CREATE TRIGGER trg_validate_order_review BEFORE INSERT OR UPDATE OF review_state, reviewed_at
 ON public.lab_order FOR EACH ROW EXECUTE FUNCTION public.validate_order_review();

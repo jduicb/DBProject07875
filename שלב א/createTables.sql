@@ -5,6 +5,7 @@
 
 BEGIN;
 
+-- Store each patient's identity, contact details and insurance provider for use across orders.
 CREATE TABLE PATIENT
 (
   patient_id INT NOT NULL,
@@ -15,6 +16,7 @@ CREATE TABLE PATIENT
   PRIMARY KEY (patient_id)
 );
 
+-- Track laboratory technicians, their specialties and whether they are active.
 CREATE TABLE LAB_TECHNICIAN
 (
   technician_id INT NOT NULL,
@@ -25,6 +27,7 @@ CREATE TABLE LAB_TECHNICIAN
   PRIMARY KEY (technician_id)
 );
 
+-- Assign each patient order to a technician and track its priority and progress.
 CREATE TABLE LAB_ORDER
 (
   order_id INT NOT NULL,
@@ -39,6 +42,7 @@ CREATE TABLE LAB_ORDER
   FOREIGN KEY (technician_id) REFERENCES LAB_TECHNICIAN(technician_id)
 );
 
+-- Catalog the available test types, required specimens and standard prices.
 CREATE TABLE LAB_TEST
 (
   test_id INT NOT NULL,
@@ -50,6 +54,7 @@ CREATE TABLE LAB_TEST
   PRIMARY KEY (test_id)
 );
 
+-- Record the status and result of each distinct test assigned to an order.
 CREATE TABLE CONTAINS
 (
   test_status VARCHAR(30) NOT NULL,

@@ -1,3 +1,5 @@
+-- Return a JSONB summary of one patient's orders, tests, known prices and identity link.
+-- Count orders with issues separately from orders whose saved classification would change.
 CREATE OR REPLACE FUNCTION public.get_patient_lab_summary(p_patient_id integer)
 RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
 DECLARE

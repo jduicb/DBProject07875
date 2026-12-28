@@ -1,3 +1,5 @@
+-- Lock the patient's current orders and tests, then update only changed review classifications.
+-- Repeating the review on unchanged data leaves the audit log untouched.
 CREATE OR REPLACE PROCEDURE public.review_patient_orders(p_patient_id integer)
 LANGUAGE plpgsql AS $$
 DECLARE

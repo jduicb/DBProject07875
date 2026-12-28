@@ -9,6 +9,7 @@
 
 -- Q1: מטופלים עם לפחות חמש הזמנות
 -- Variant A (JOIN + LEFT JOIN + GROUP BY + HAVING)
+-- Count each order once, including orders without tests, toward the five-order minimum.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT p.patient_id, p.full_name,
        COUNT(DISTINCT o.order_id) AS order_count,
@@ -22,6 +23,7 @@ ORDER BY order_count DESC, p.patient_id
 LIMIT 5;
 
 -- Variant B (תתי־שאילתות מתואמות)
+-- Use separate counts for orders and tests so multiple tests cannot inflate the order count.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT p.patient_id, p.full_name,
        (SELECT COUNT(*) FROM lab_order o
@@ -38,6 +40,7 @@ LIMIT 5;
 
 -- Q2: סוגי בדיקות פעילות שמופיעים בהזמנות שהושלמו
 -- Variant A (EXISTS)
+-- List each active test with at least one completed assignment on a completed order.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT t.test_id, t.test_name, t.category, t.standard_price
 FROM lab_test t
@@ -54,6 +57,7 @@ ORDER BY t.test_id
 LIMIT 5;
 
 -- Variant B (JOIN + DISTINCT)
+-- List active tests from completed orders, using DISTINCT to remove repeated test types.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT DISTINCT t.test_id, t.test_name, t.category, t.standard_price
 FROM lab_test t
@@ -68,6 +72,7 @@ LIMIT 5;
 
 -- Q3: טכנאים עם לפחות עשרים הזמנות ומספר המטופלים השונים שטופלו
 -- Variant A (צירוף ואז קיבוץ)
+-- Group the joined records by technician to count distinct patients across at least 20 orders.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT tech.technician_id, tech.full_name, tech.specialty,
        COUNT(*) AS order_count,
@@ -81,6 +86,7 @@ ORDER BY order_count DESC, tech.technician_id
 LIMIT 5;
 
 -- Variant B (קיבוץ בתת־שאילתה ואז צירוף)
+-- Filter technicians by order count before joining their names and specialties.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT tech.technician_id, tech.full_name, tech.specialty,
        s.order_count, s.patient_count
@@ -99,6 +105,7 @@ LIMIT 5;
 
 -- Q4: הזמנות שמחירן הכולל גדול מהממוצע של מחירי ההזמנות
 -- Variant A (CTE ותת־שאילתה לממוצע)
+-- Compare each order total with the mean of orders that have tests, treating missing prices as zero.
 EXPLAIN (ANALYZE, BUFFERS)
 WITH order_totals AS (
     SELECT o.order_id, o.ordered_at, p.full_name AS patient_name,
@@ -117,6 +124,7 @@ ORDER BY total_price DESC, order_id
 LIMIT 5;
 
 -- Variant B (פונקציית חלון לממוצע)
+-- Use a window function to compare each order total to the average across all totals.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT order_id, ordered_at, patient_name,
        ROUND(total_price, 2) AS total_price
@@ -138,6 +146,7 @@ LIMIT 5;
 
 
 -- Q5: התפלגות הזמנות ובדיקות לפי שנה, חודש וסטטוס
+-- Count orders with tests and their test assignments by month and status for patients with a recorded insurer.
 SELECT EXTRACT(YEAR FROM o.ordered_at)::int AS order_year,
        EXTRACT(MONTH FROM o.ordered_at)::int AS order_month,
        o.order_status,
@@ -154,6 +163,7 @@ LIMIT 5;
 
 
 -- Q6: פירוט הזמנות בימים 1–7 בכל חודש, כולל מטופל, טכנאי, כמות בדיקות ומחיר
+-- Summarize tests and catalog costs for orders placed in the first seven days of each month.
 SELECT o.order_id, o.ordered_at,
        p.full_name AS patient_name,
        tech.full_name AS technician_name,
@@ -171,6 +181,7 @@ LIMIT 5;
 
 
 -- Q7: בדיקות נפוצות לפי מחלקה וכמות הבדיקות שהושלמו
+-- Compare test demand and completions by department for orders in progress or already completed.
 SELECT COALESCE(o.requested_department, 'Unknown') AS department,
        t.test_name, t.category,
        COUNT(*) AS requested_count,
@@ -186,6 +197,7 @@ LIMIT 5;
 
 
 -- Q8: אחוז השלמת בדיקות לכל טכנאי
+-- Calculate the share of completed tests per technician, reporting zero when no tests are assigned.
 SELECT tech.technician_id, tech.full_name, tech.specialty,
        COUNT(c.test_id) AS total_tests,
        COUNT(c.test_id) FILTER (WHERE c.test_status = 'completed') AS completed_tests,
@@ -205,6 +217,7 @@ LIMIT 5;
 
 
 -- U1: UPDATE: קביעת עדיפות גבוהה להזמנות דוגמה של מטופלי Maccabi
+-- Give Maccabi orders in the ID range 1-10 top priority, skipping orders already at that level.
 BEGIN;
 -- BEFORE
 SELECT o.order_id, p.full_name, o.priority
@@ -228,6 +241,7 @@ ROLLBACK;
 
 
 -- U2: UPDATE: העלאת מחיר 10% לבדיקות המשויכות להזמנות 1, 4, 7
+-- Raise known test prices by 10% for the completed orders among IDs 1, 4 and 7.
 BEGIN;
 -- BEFORE
 SELECT test_id, test_name, standard_price
@@ -254,6 +268,7 @@ ROLLBACK;
 
 
 -- U3: UPDATE: סימון בדיקות בתהליך מתוך הזמנות דוגמה כבוצעו
+-- Record a demo result only when both the test and its selected order are in progress.
 BEGIN;
 -- BEFORE
 SELECT order_id, test_id, test_status, result_summary
@@ -277,6 +292,7 @@ ROLLBACK;
 
 
 -- D1: DELETE: מחיקת בדיקות ממתינות מהזמנה 3
+-- Remove pending test assignments from order 3 only if the order itself is still pending.
 BEGIN;
 -- BEFORE
 SELECT c.order_id, c.test_id, c.test_status
@@ -297,6 +313,7 @@ ROLLBACK;
 
 
 -- D2: DELETE: מחיקת בדיקות ממתינות מהזמנות 6 ו־9
+-- Join orders 6 and 9 to their test assignments and remove only pairs where both are pending.
 BEGIN;
 -- BEFORE
 SELECT c.order_id, c.test_id, c.test_status
@@ -316,6 +333,7 @@ ROLLBACK;
 
 
 -- D3: DELETE: מחיקת הזמנה ממתינה וישנה ללא בדיקות
+-- Delete the demo order only if it predates 2026, is pending and has no assigned tests.
 BEGIN;
 -- Create a temporary-for-this-transaction demo order with no tests.
 -- It will never persist, even if the DELETE matches.

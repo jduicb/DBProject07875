@@ -1,6 +1,8 @@
 -- Drop legacy 3-argument signature if present to prevent ambiguous overloading.
 DROP FUNCTION IF EXISTS public.get_surgery_review(date, date, refcursor);
 
+-- Open a cursor over active surgeries in the inclusive date range, ordered by review priority.
+-- Each row shows what changed since the last refresh. Fetch rows in the same transaction.
 CREATE OR REPLACE FUNCTION public.get_surgery_review(
     p_from date,
     p_to date,

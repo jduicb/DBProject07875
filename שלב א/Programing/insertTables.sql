@@ -6,6 +6,7 @@
 
 BEGIN;
 
+-- Abort the entire load if any of the five laboratory tables already contains data.
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM PATIENT LIMIT 1)

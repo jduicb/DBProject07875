@@ -1,4 +1,5 @@
 BEGIN;
+-- Preview and apply the review for the lowest patient ID with orders, then report pending changes.
 DO $$
 DECLARE
     v_patient integer;

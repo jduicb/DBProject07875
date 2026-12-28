@@ -1,3 +1,4 @@
+-- Append the previous and current review values to the audit log only if at least one changed.
 CREATE OR REPLACE FUNCTION public.audit_order_review()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -11,5 +12,6 @@ BEGIN
 END;
 $$;
 DROP TRIGGER IF EXISTS trg_audit_order_review ON public.lab_order;
+-- Run the audit function after an update targets the review state or timestamp of an order.
 CREATE TRIGGER trg_audit_order_review AFTER UPDATE OF review_state, reviewed_at
 ON public.lab_order FOR EACH ROW EXECUTE FUNCTION public.audit_order_review();

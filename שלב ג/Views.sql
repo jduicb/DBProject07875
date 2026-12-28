@@ -5,6 +5,7 @@
 -- View 1 (Laboratory perspective): each lab order, technician and patient's
 -- mapped OR history. Aggregation prevents multiplying the lab orders by the
 -- number of surgeries. NULL history means 'no verified link' or 'no surgery'.
+-- Check operating_patient_id before interpreting a zero surgery count.
 CREATE OR REPLACE VIEW public.v_lab_orders_with_surgical_history AS
 WITH operating_history AS (
     SELECT s.patient_id AS operating_patient_id,
@@ -36,6 +37,7 @@ SELECT o.order_id,
 -- View 2 (Operating Rooms perspective): surgery, room, lead surgeon and lab
 -- order statistics of the SAME verified patient. This is PATIENT-level context,
 -- not a claim that any particular lab order is associated with a given surgery.
+-- A missing lab_patient_id means the lab history is unknown even when lab_order_count is zero.
 CREATE OR REPLACE VIEW public.v_surgeries_with_lab_context AS
 WITH laboratory_history AS (
     SELECT o.patient_id AS lab_patient_id,

@@ -13,6 +13,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS postgres_fdw;
 CREATE SCHEMA IF NOT EXISTS operating_fdw;
 
+-- Connect to the operating room service over the Docker network for read-only queries.
 CREATE SERVER IF NOT EXISTS operating_rooms_server
     FOREIGN DATA WRAPPER postgres_fdw
     OPTIONS (
@@ -61,6 +62,7 @@ CREATE TABLE IF NOT EXISTS public.patient_identity_link (
 -- PostgreSQL cannot create a normal FK across two independent databases.
 -- On INSERT/UPDATE, validate remote existence and (for exact-name method)
 -- also compare date of birth and normalized full name.
+-- Return the proposed link or raise an exception before an invalid match is stored.
 CREATE OR REPLACE FUNCTION public.check_patient_identity_link()
 RETURNS trigger
 LANGUAGE plpgsql AS $function$
@@ -104,6 +106,7 @@ END;
 $function$;
 
 DROP TRIGGER IF EXISTS trg_check_patient_identity_link ON public.patient_identity_link;
+-- Recheck the link on insert and whenever either patient ID or the verification method is updated.
 CREATE TRIGGER trg_check_patient_identity_link
   BEFORE INSERT OR UPDATE OF lab_patient_id, operating_patient_id, verification_method
   ON public.patient_identity_link

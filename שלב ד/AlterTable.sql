@@ -1,7 +1,10 @@
 -- New administrative metadata only; original medical records are unchanged.
 BEGIN;
+-- Track the review outcome separately from the operational status of the order.
 ALTER TABLE public.lab_order ADD COLUMN IF NOT EXISTS review_state varchar(20) NOT NULL DEFAULT 'not_reviewed';
+-- Leave the timestamp empty until the order receives its first review classification.
 ALTER TABLE public.lab_order ADD COLUMN IF NOT EXISTS reviewed_at timestamptz;
+-- Keep one saved review per surgery for comparison with the next refresh.
 CREATE TABLE IF NOT EXISTS public.stage_d_surgery_review (
     surgery_id integer PRIMARY KEY,
     scheduled_date date NOT NULL,
@@ -12,6 +15,7 @@ CREATE TABLE IF NOT EXISTS public.stage_d_surgery_review (
     review_reason text NOT NULL,
     checked_at timestamptz NOT NULL
 );
+-- Record the old and new review values, the database user and the time of each change.
 CREATE TABLE IF NOT EXISTS public.stage_d_order_review_audit (
     audit_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     order_id integer NOT NULL,
@@ -24,6 +28,7 @@ CREATE TABLE IF NOT EXISTS public.stage_d_order_review_audit (
 );
 -- F2 (preview) and P2 (write) must agree, including orders without tests.
 -- Group before classifying so a single order contributes exactly one reason.
+-- Derive the target review state from the order status and the number of completed tests.
 CREATE OR REPLACE VIEW public.stage_d_order_diagnostics AS
 WITH counts AS (
     SELECT o.order_id, o.patient_id, o.order_status, o.review_state,

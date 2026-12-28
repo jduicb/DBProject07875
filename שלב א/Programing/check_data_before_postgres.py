@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 SCHEMA = HERE.parent / "createTables.sql"
 
 
+# Check sample row counts and foreign keys in SQLite, then verify the IDs for the PostgreSQL load.
 def main() -> None:
     conn = sqlite3.connect(":memory:")
     conn.execute("PRAGMA foreign_keys = ON")
